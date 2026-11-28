@@ -68,7 +68,7 @@
           >
             <div class="w-1/3 p-0.5 overflow-hidden rounded-xl">
               <div class="w-full aspect-1/1">
-                <img :src="item.icon" class="object-cover" />
+                <img :src="item.icon" class="w-full h-full object-contain" />
               </div>
             </div>
             <div class="w-2/3 p-0.5 flex flex-wrap content-between">
@@ -130,8 +130,8 @@
         :to="{ path: '/', query: { tab: index } }"
         role="tab"
       >
-        <div class="flex min-h-0 aspect-square">
-          <img class="object-contain" :src="tab.icon" />
+        <div class="flex items-center justify-center w-[150px] max-w-full min-h-0 aspect-square">
+          <img class="w-full h-full object-contain" :src="tab.icon" />
         </div>
         <CompleteTag
           class="text-xs flex-shrink-0"
@@ -291,7 +291,7 @@ const TabList = [
   {
     type: 'doujin',
     title: '作品提名',
-    icon: 'https://asset.lilywhite.cc/thvote/imgs/nav/doujin@100px.png',
+    icon: 'https://image.touhou.ai/i/2026/11/22/6b02f47e93eae.png',
     desc: '为自己喜爱的同人作品提名！',
     complete: () => voteDoujinComplete.value,
     buttonDisabled: () => !IsQuestionnaireAllDone.value,
