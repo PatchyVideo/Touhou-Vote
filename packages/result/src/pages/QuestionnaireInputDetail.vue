@@ -1,8 +1,6 @@
 <template>
   <div v-if="questionnaireLoading || loading" class="p-3">问卷回答加载中…</div>
-  <div v-if="pageError" class="p-3">
-    {{ pageError }} <button class="underline" @click="loadAnswers">重试</button>
-  </div>
+  <div v-if="pageError" class="p-3">{{ pageError }} <button class="underline" @click="loadAnswers">重试</button></div>
   <div class="mx-1 my-3">
     <!-- Overview -->
     <div
@@ -54,9 +52,7 @@ import { useRoute } from 'vue-router'
 import { gql, useLazyQuery } from '@/composables/graphql'
 import type { Query } from '@/composables/graphql'
 import NProgress from 'nprogress'
-import {
-  ensureQuestionnaireStructure, findQuestionWithQuestionID, questionnaireLoading,
-} from '@/lib/Questionnaire'
+import { ensureQuestionnaireStructure, findQuestionWithQuestionID, questionnaireLoading } from '@/lib/Questionnaire'
 const route = useRoute()
 
 const qid = computed(() =>
@@ -121,7 +117,13 @@ function applyAnswers(): void {
   answersStr.value = entry?.answersStr ?? []
   answersReady.value = true
 }
-watch([qid, q], () => { void loadAnswers() }, { immediate: true })
+watch(
+  [qid, q],
+  () => {
+    void loadAnswers()
+  },
+  { immediate: true }
+)
 watchEffect(() => {
   if (loading.value) {
     if (!NProgress.isStarted()) NProgress.start()
@@ -129,7 +131,9 @@ watchEffect(() => {
     if (NProgress.isStarted()) NProgress.done()
   }
 })
-watch(result, () => { if (!pageError.value) applyAnswers() })
+watch(result, () => {
+  if (!pageError.value) applyAnswers()
+})
 onError((error) => {
   answersReady.value = false
   pageError.value = error.message

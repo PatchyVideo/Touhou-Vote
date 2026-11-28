@@ -11,7 +11,11 @@
         class="flex flex-row items-center gap-1 px-4 py-2 rounded-xl border-2 cursor-pointer border-accent-color-300 hover:shadow hover:border-accent-color-600 transition-all ease-in-out"
       >
         <RouterLink :to="'/vote/' + voteId">
-          <img class="w-32 h-32 object-cover" :class="{ 'cp-vote-image': vote.department === 'cp' }" :src="vote.image" />
+          <img
+            class="w-32 h-32 object-cover"
+            :class="{ 'cp-vote-image': vote.department === 'cp' }"
+            :src="vote.image"
+          />
         </RouterLink>
         <div>
           <div class="flex items-center gap-2">

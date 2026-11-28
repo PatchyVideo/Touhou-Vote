@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import type { VotingTrendItem, ResultTimeline } from '@/composables/graphql/__generated__/graphql'
+import type { ResultTimeline, VotingTrendItem } from '@/composables/graphql/__generated__/graphql'
 
 const hourOfMs = 60 * 60 * 1000
 
@@ -13,8 +13,13 @@ export function graphTimeRange(timeline: ResultTimeline | null | undefined): str
 
 function formatTime(value: Date | string): string {
   return new Date(value).toLocaleString('zh-CN', {
-    timeZone: 'Asia/Shanghai', hour12: false,
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    timeZone: 'Asia/Shanghai',
+    hour12: false,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
   })
 }
 
@@ -22,9 +27,15 @@ function formatTime(value: Date | string): string {
 export function useResultTimeline() {
   const timeline = ref<ResultTimeline | null>(null)
   const GraphTimeRange = computed(() => graphTimeRange(timeline.value))
-  const dateRangeText = computed(() => timeline.value
-    ? `投票时间：${formatTime(timeline.value.voteStart)} 至 ${formatTime(timeline.value.voteEnd)}。统计截至 ${formatTime(timeline.value.statisticsEnd)}，结果生成于 ${formatTime(timeline.value.generatedAt)}。`
-    : '暂无趋势时间信息。')
+  const dateRangeText = computed(() =>
+    timeline.value
+      ? `投票时间：${formatTime(timeline.value.voteStart)} 至 ${formatTime(
+          timeline.value.voteEnd
+        )}。统计截至 ${formatTime(timeline.value.statisticsEnd)}，结果生成于 ${formatTime(
+          timeline.value.generatedAt
+        )}。`
+      : '暂无趋势时间信息。'
+  )
   return {
     GraphTimeRange,
     dateRangeText,
@@ -33,8 +44,7 @@ export function useResultTimeline() {
     },
     getAddedTrendData: (name: string, trend: VotingTrendItem[]) =>
       getAddedTrendData(name, trend, GraphTimeRange.value.length),
-    getTrendData: (name: string, trend: VotingTrendItem[]) =>
-      getTrendData(name, trend, GraphTimeRange.value.length),
+    getTrendData: (name: string, trend: VotingTrendItem[]) => getTrendData(name, trend, GraphTimeRange.value.length),
   }
 }
 

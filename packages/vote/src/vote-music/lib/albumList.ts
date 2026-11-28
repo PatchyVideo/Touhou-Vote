@@ -25,10 +25,14 @@ export const kinds = computed<SelectList[]>(() =>
 export const filterForKind = ref<SelectList[]>([])
 export const filterForKindTem = ref<SelectList[]>([])
 
-watch(kinds, (newKinds) => {
-  filterForKind.value = [...newKinds]
-  filterForKindTem.value = [...newKinds]
-}, { immediate: true })
+watch(
+  kinds,
+  (newKinds) => {
+    filterForKind.value = [...newKinds]
+    filterForKindTem.value = [...newKinds]
+  },
+  { immediate: true }
+)
 
 export function getFilterForKindTem(): void {
   filterForKindTem.value = JSON.parse(JSON.stringify(filterForKind.value))

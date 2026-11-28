@@ -1,8 +1,8 @@
 /**
  * 统一数据访问层
- * 
+ *
  * 提供统一的接口来获取投票数据，支持从 localStorage 或 GraphQL 获取
- * 
+ *
  * 使用方式：
  * 1. 设置数据源模式：setDataSourceMode('local' | 'graphql' | 'auto')
  * 2. 获取数据：fetchVoteData('character') 或 fetchVoteData('music')
@@ -124,7 +124,7 @@ const GRAPHQL_QUERIES = {
         papersJson
       }
     }
-  `
+  `,
 } as const
 
 /**
@@ -143,12 +143,12 @@ const extractGraphQLData = {
     } catch {
       return []
     }
-  }
+  },
 }
 
 /**
  * 从 GraphQL 获取投票数据
- * 
+ *
  * @returns 返回 { data: T[] | null, error: string | null }
  */
 async function fetchFromGraphQL<T>(dataType: VoteDataType): Promise<{ data: T[] | null; error: string | null }> {
@@ -171,15 +171,15 @@ async function fetchFromGraphQL<T>(dataType: VoteDataType): Promise<{ data: T[] 
       console.warn(`GraphQL 返回空数据 (${dataType})`)
       return { data: null, error: null }
     }
-    
+
     // 严格检查：对于角色投票，必须有本命角色
     if (dataType === 'character') {
       const hasHonmei = (data as any[]).some((char: any) => char.first === true)
       if (!hasHonmei) {
         console.error(`GraphQL 返回的角色投票数据没有本命角色 (${dataType})，数据可能不完整或 token 无效`)
-        return { 
-          data: null, 
-          error: '投票数据不完整（缺少本命角色），请重新登录或检查您的投票状态'
+        return {
+          data: null,
+          error: '投票数据不完整（缺少本命角色），请重新登录或检查您的投票状态',
         }
       }
     }
@@ -187,35 +187,36 @@ async function fetchFromGraphQL<T>(dataType: VoteDataType): Promise<{ data: T[] 
     return { data: data as T[], error: null }
   } catch (error: any) {
     console.error(`从 GraphQL 获取数据失败 (${dataType}):`, error)
-    
+
     // 尝试识别错误类型
     let errorMessage = '获取数据失败'
-    
+
     // 检查是否是认证/token 相关错误
     const errorMsg = error.message || ''
     const graphQLErrors = error.graphQLErrors || []
-    
-    if (errorMsg.toLowerCase().includes('unauthorized') ||
-        errorMsg.toLowerCase().includes('token') ||
-        errorMsg.toLowerCase().includes('auth') ||
-        graphQLErrors.some((e: any) => 
-          e.message?.toLowerCase().includes('token') ||
-          e.message?.toLowerCase().includes('unauthorized')
-        )) {
+
+    if (
+      errorMsg.toLowerCase().includes('unauthorized') ||
+      errorMsg.toLowerCase().includes('token') ||
+      errorMsg.toLowerCase().includes('auth') ||
+      graphQLErrors.some(
+        (e: any) => e.message?.toLowerCase().includes('token') || e.message?.toLowerCase().includes('unauthorized')
+      )
+    ) {
       errorMessage = '无效的 voteToken，请检查您的登录状态'
     } else if (error.networkError) {
       errorMessage = '网络连接失败，请检查网络连接'
     } else if (errorMsg) {
       errorMessage = `服务器错误: ${errorMsg}`
     }
-    
+
     return { data: null, error: errorMessage }
   }
 }
 
 /**
  * 统一获取投票数据
- * 
+ *
  * @param dataType 投票类型
  * @param forceMode 强制指定数据源模式（可选）
  * @returns 返回 { data: T[] | null, error: string | null, usedMode: string }
@@ -246,11 +247,11 @@ export async function fetchVoteData<T>(
   // 模式：强制使用 GraphQL
   if (mode === 'graphql') {
     const { data: graphqlData, error: graphqlError } = await fetchFromGraphQL<T>(dataType)
-    
+
     if (graphqlData) {
       return { data: graphqlData, error: null, usedMode: 'graphql' }
     }
-    
+
     // 如果 GraphQL 失败，尝试本地存储作为后备
     console.warn(`GraphQL 获取失败 (${graphqlError})，尝试本地存储 (${dataType})`)
     const localData = fetchFromLocalStorage<T>(localStorageKey)
@@ -264,15 +265,15 @@ export async function fetchVoteData<T>(
     if (localData) {
       return { data: localData, error: null, usedMode: 'local' }
     }
-    
+
     // 尝试 GraphQL
     const { data: graphqlData, error: graphqlError } = await fetchFromGraphQL<T>(dataType)
-    
+
     // 如果 GraphQL 成功，返回 GraphQL 数据
     if (graphqlData) {
       return { data: graphqlData, error: null, usedMode: 'graphql' }
     }
-    
+
     // 否则返回本地存储数据
     return { data: localData, error: graphqlError, usedMode: localData ? 'local' : null }
   }
@@ -288,4 +289,9 @@ export function resetDataSourceMode() {
 }
 
 // 导出类型
-export type { CharacterSubmitQuery, MusicSubmitQuery, CpSubmitQuery, DojinSubmitQuery } from '@/graphql/__generated__/graphql'
+export type {
+  CharacterSubmitQuery,
+  MusicSubmitQuery,
+  CpSubmitQuery,
+  DojinSubmitQuery,
+} from '@/graphql/__generated__/graphql'

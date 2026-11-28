@@ -13,7 +13,10 @@ import { getQuestionnaireData } from './questionnaireData'
 
 export type LegacyPaperJson = ReturnType<typeof getQuestionnaireData>
 
-function findQuestionById(definition: QuestionnaireDefinitionV2, questionId: number | null): QuestionnaireQuestionV2 | null {
+function findQuestionById(
+  definition: QuestionnaireDefinitionV2,
+  questionId: number | null
+): QuestionnaireQuestionV2 | null {
   if (questionId == null) return null
 
   for (const group of definition.questionGroups) {

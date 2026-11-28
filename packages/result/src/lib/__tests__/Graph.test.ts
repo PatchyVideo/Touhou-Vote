@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { graphTimeRange, getAddedTrendData, getTrendData, useResultTimeline } from '../Graph'
+import { getAddedTrendData, getTrendData, graphTimeRange, useResultTimeline } from '../Graph'
 
 const timeline = {
   __typename: 'ResultTimeline' as const,
@@ -11,9 +11,7 @@ const timeline = {
 }
 
 test('axis uses snapshot cutoff, includes partial hour, and starts at bucket zero', () => {
-  assert.deepEqual(graphTimeRange(timeline), [
-    '2026/01/01 08:00', '2026/01/01 09:00', '2026/01/01 10:00',
-  ])
+  assert.deepEqual(graphTimeRange(timeline), ['2026/01/01 08:00', '2026/01/01 09:00', '2026/01/01 10:00'])
   assert.equal(graphTimeRange({ ...timeline, statisticsEnd: new Date('2026-01-01T02:00:00Z') }).length, 2)
 })
 

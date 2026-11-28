@@ -144,9 +144,9 @@ watchEffect(() => {
     if (result.value.queryMusicSingle) {
       musicName.value = result.value.queryMusicSingle.name
       setSiteTitle(musicName.value)
-      q.value = withTargetConstraint(
-        getAdditionalConstraintString(additionalConstraint.value), 'music', [musicName.value]
-      )
+      q.value = withTargetConstraint(getAdditionalConstraintString(additionalConstraint.value), 'music', [
+        musicName.value,
+      ])
       voteCount.value = result.value.queryMusicSingle.voteCount
       firstVoteCount.value = result.value.queryMusicSingle.firstVoteCount
       firstVotePercentage.value = toPercentageString(result.value.queryMusicSingle.firstVotePercentage)

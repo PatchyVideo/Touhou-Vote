@@ -1,7 +1,9 @@
 /** Result metadata comes exclusively from the backend question bank. */
 import { computed, ref, shallowRef } from 'vue'
 import {
-  buildQuestionnaireIndex, fetchQuestionnaireStructure, type QuestionnaireIndex,
+  type QuestionnaireIndex,
+  buildQuestionnaireIndex,
+  fetchQuestionnaireStructure,
 } from '@touhou-vote/shared/api/questionnaire'
 
 export const questionnaireIndex = shallowRef<QuestionnaireIndex | null>(null)
@@ -45,7 +47,9 @@ export function findQuestionWithQuestionID(code: string) {
   const entry = questionnaireIndex.value?.questionByCode.get(qIDToID(code))
   if (!entry) return null
   return {
-    id: entry.question.code!, question: entry.question.content, type: entry.question.type,
+    id: entry.question.code!,
+    question: entry.question.content,
+    type: entry.question.type,
     options: entry.question.options.filter((o) => o.code).map((o) => ({ id: o.code!, content: o.content })),
   }
 }
@@ -65,23 +69,32 @@ export interface QuestionStatistics {
 /** Only call after a successful statistics response; errors are not zero votes. */
 export function buildQuestionnaireResultItems(index: QuestionnaireIndex, entries: QuestionStatistics[]) {
   const statistics = new Map(entries.map((entry) => [qIDToID(entry.questionId), entry]))
-  return index.questions.map(({ question }) => {
-    const code = question.code || null
-    const entry = code ? statistics.get(code) : undefined
-    return {
-      code,
-      questionId: code ? 'q' + code : 'uncoded-' + question.id,
-      question: question.content,
-      type: question.type,
-      hasUncodedOptions: question.options.some((option) => !option.code),
-      answersCat: question.options.filter((option) => option.code).map((option) => {
-        const answer = entry?.answersCat.find((item) => item.aid === option.code)
-        return { aid: option.code!, content: option.content, totalVotes: answer?.totalVotes ?? 0,
-          maleVotes: answer?.maleVotes ?? 0, femaleVotes: answer?.femaleVotes ?? 0 }
-      }),
-      totalAnswers: entry?.totalAnswers ?? 0,
-      totalMale: entry?.totalMale ?? 0,
-      totalFemale: entry?.totalFemale ?? 0,
-    }
-  }).sort((a, b) => (a.code ? Number(a.code) : Infinity) - (b.code ? Number(b.code) : Infinity))
+  return index.questions
+    .map(({ question }) => {
+      const code = question.code || null
+      const entry = code ? statistics.get(code) : undefined
+      return {
+        code,
+        questionId: code ? 'q' + code : 'uncoded-' + question.id,
+        question: question.content,
+        type: question.type,
+        hasUncodedOptions: question.options.some((option) => !option.code),
+        answersCat: question.options
+          .filter((option) => option.code)
+          .map((option) => {
+            const answer = entry?.answersCat.find((item) => item.aid === option.code)
+            return {
+              aid: option.code!,
+              content: option.content,
+              totalVotes: answer?.totalVotes ?? 0,
+              maleVotes: answer?.maleVotes ?? 0,
+              femaleVotes: answer?.femaleVotes ?? 0,
+            }
+          }),
+        totalAnswers: entry?.totalAnswers ?? 0,
+        totalMale: entry?.totalMale ?? 0,
+        totalFemale: entry?.totalFemale ?? 0,
+      }
+    })
+    .sort((a, b) => (a.code ? Number(a.code) : Infinity) - (b.code ? Number(b.code) : Infinity))
 }

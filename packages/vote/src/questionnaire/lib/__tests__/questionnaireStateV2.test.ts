@@ -6,21 +6,48 @@ function storage() {
   const values = new Map<string, string>()
   return {
     getItem: (key: string) => values.get(key) ?? null,
-    setItem: (key: string, value: string) => { values.set(key, value) },
-    removeItem: (key: string) => { values.delete(key) },
+    setItem: (key: string, value: string) => {
+      values.set(key, value)
+    },
+    removeItem: (key: string) => {
+      values.delete(key)
+    },
   }
 }
 
 test('structure ignores old session cache, retries failures and preserves answer drafts', async () => {
   Object.assign(globalThis, { localStorage: storage(), sessionStorage: storage() })
-  const tree = { questionnaires: [{ id: 1, key: 'custom', title: '后台', introduction: '', category: 'main', required: true,
-    order: 1, questionGroups: [{ id: 10, order: 1, hiddenByDefault: false, questions: [
-      { id: 100, type: 'Input', content: '题干', introduction: '', options: [] },
-    ] }] }] }
+  const tree = {
+    questionnaires: [
+      {
+        id: 1,
+        key: 'custom',
+        title: '后台',
+        introduction: '',
+        category: 'main',
+        required: true,
+        order: 1,
+        questionGroups: [
+          {
+            id: 10,
+            order: 1,
+            hiddenByDefault: false,
+            questions: [{ id: 100, type: 'Input', content: '题干', introduction: '', options: [] }],
+          },
+        ],
+      },
+    ],
+  }
   sessionStorage.setItem('questionnaireStructureV2', JSON.stringify(tree))
-  localStorage.setItem('questionnaireDataLocalV2', JSON.stringify({ 1: {
-    questionnaireId: 1, groups: [{ groupId: 10, activeQuestionId: 100, selectedOptionIds: [], input: '草稿内容' }],
-  } }))
+  localStorage.setItem(
+    'questionnaireDataLocalV2',
+    JSON.stringify({
+      1: {
+        questionnaireId: 1,
+        groups: [{ groupId: 10, activeQuestionId: 100, selectedOptionIds: [], input: '草稿内容' }],
+      },
+    })
+  )
   let requests = 0
   const original = globalThis.fetch
   globalThis.fetch = async () => {
@@ -38,32 +65,60 @@ test('structure ignores old session cache, retries failures and preserves answer
     await state.loadQuestionnaireStructure()
     assert.equal(requests, 2)
     assert.match(localStorage.getItem('questionnaireDataLocalV2') ?? '', /草稿内容/)
-  } finally { globalThis.fetch = original }
+  } finally {
+    globalThis.fetch = original
+  }
 })
 
 test('refresh restores edited questionnaires and successful submission only clears the sent versions', async () => {
   Object.assign(globalThis, { localStorage: storage(), sessionStorage: storage() })
   state.clearQuestionnaireV2LocalData()
-  const tree = { questionnaires: [1, 2, 3].map(id => ({
-    id, key: String(id), title: String(id), introduction: '', category: 'main', required: true, order: id,
-    questionGroups: [{ id: id * 10, order: 1, hiddenByDefault: false, questions: [
-      { id: id * 100, type: 'Input', content: '题干', introduction: '', options: [] },
-    ] }],
-  })) }
+  const tree = {
+    questionnaires: [1, 2, 3].map((id) => ({
+      id,
+      key: String(id),
+      title: String(id),
+      introduction: '',
+      category: 'main',
+      required: true,
+      order: id,
+      questionGroups: [
+        {
+          id: id * 10,
+          order: 1,
+          hiddenByDefault: false,
+          questions: [{ id: id * 100, type: 'Input', content: '题干', introduction: '', options: [] }],
+        },
+      ],
+    })),
+  }
   // 模拟没有编辑版本的旧缓存，包含后端曾保存的答案和一份未提交的草稿。
-  localStorage.setItem('questionnaireDataLocalV2', JSON.stringify({ 3: {
-    questionnaireId: 3, groups: [{ groupId: 30, activeQuestionId: 300, selectedOptionIds: [], input: '旧缓存草稿' }],
-  } }))
+  localStorage.setItem(
+    'questionnaireDataLocalV2',
+    JSON.stringify({
+      3: {
+        questionnaireId: 3,
+        groups: [{ groupId: 30, activeQuestionId: 300, selectedOptionIds: [], input: '旧缓存草稿' }],
+      },
+    })
+  )
   const saved = ['', '后端已保存', '']
   const original = globalThis.fetch
   globalThis.fetch = async (url) => {
     if (String(url).endsWith('/structure')) return Response.json(tree)
-    return Response.json({ data: { getPaperV2: saved.map((input, i) => ({
-      questionnaire_id: i + 1, group_id: (i + 1) * 10, active_question_id: (i + 1) * 100,
-      selected_option_ids: [], input_text: input,
-    })) } })
+    return Response.json({
+      data: {
+        getPaperV2: saved.map((input, i) => ({
+          questionnaire_id: i + 1,
+          group_id: (i + 1) * 10,
+          active_question_id: (i + 1) * 100,
+          selected_option_ids: [],
+          input_text: input,
+        })),
+      },
+    })
   }
-  const answers = () => [1, 2, 3].map(id => state.getRuntime(id)?.visibleGroups[0].activeQuestion?.input)
+  const answers = () => [1, 2, 3].map((id) => state.getRuntime(id)?.visibleGroups[0].activeQuestion?.input)
   const refresh = async () => {
     state.drafts.value = {}
     await state.restorePaperV2('test-vote-token')

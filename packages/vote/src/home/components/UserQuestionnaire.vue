@@ -3,9 +3,7 @@
     <!-- Main Content -->
     <div class="w-full p-3 space-y-2">
       <div v-for="category in ['main', 'extra']" :key="category">
-        <div
-          v-if="questionnairesByCategory[category] && questionnairesByCategory[category].length"
-        >
+        <div v-if="questionnairesByCategory[category] && questionnairesByCategory[category].length">
           <div class="flex flex-nowrap items-end border-b-1 border-gray-700 space-x-2">
             <h2 class="text-base font-bold whitespace-nowrap">{{ categoryDisplay[category]?.name }}</h2>
             <span class="text-sm truncate">{{ categoryDisplay[category]?.desc }}</span>
@@ -18,7 +16,11 @@
           >
             <div class="w-1/3 p-0.5 overflow-hidden rounded-xl">
               <div class="w-full aspect-1/1">
-                <img v-if="questionnaireDisplayByKey[questionnaire.key]?.image" :src="questionnaireDisplayByKey[questionnaire.key]?.image ?? ''" class="object-cover" />
+                <img
+                  v-if="questionnaireDisplayByKey[questionnaire.key]?.image"
+                  :src="questionnaireDisplayByKey[questionnaire.key]?.image ?? ''"
+                  class="object-cover"
+                />
               </div>
             </div>
             <div class="w-2/3 p-0.5 flex flex-wrap content-between">
@@ -45,8 +47,8 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { questionnaires, isQuestionnaireDoneV2 } from '@/questionnaire/lib/questionnaireStateV2'
-import { questionnaireDisplayByKey, categoryDisplay } from '@/home/lib/questionnaireNameById'
+import { isQuestionnaireDoneV2, questionnaires } from '@/questionnaire/lib/questionnaireStateV2'
+import { categoryDisplay, questionnaireDisplayByKey } from '@/home/lib/questionnaireNameById'
 import CompleteTag from '@/home/components/CompleteTag.vue'
 
 const router = useRouter()

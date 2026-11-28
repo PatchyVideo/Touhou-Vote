@@ -39,8 +39,12 @@
 
 <script lang="ts" setup>
 import { computed } from 'vue'
-import { questionnaires, isQuestionnaireDoneV2, isQuestionnaireAllDoneV2 } from '@/questionnaire/lib/questionnaireStateV2'
-import { questionnaireDisplayByKey, categoryDisplay } from '@/home/lib/questionnaireNameById'
+import {
+  isQuestionnaireAllDoneV2,
+  isQuestionnaireDoneV2,
+  questionnaires,
+} from '@/questionnaire/lib/questionnaireStateV2'
+import { categoryDisplay, questionnaireDisplayByKey } from '@/home/lib/questionnaireNameById'
 import { username } from '../lib/user'
 import { setSiteTitle } from '@/common/lib/setSiteTitle'
 import CompleteTag from '@/home/components/CompleteTag.vue'

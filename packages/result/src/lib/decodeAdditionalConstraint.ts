@@ -5,13 +5,9 @@ export function encodeAdditionalConstraint(query: string): string {
   return query.trim() ? compressToEncodedURIComponent(JSON.stringify({ query })) : ''
 }
 
-export function withTargetConstraint(
-  query: string, category: 'character' | 'music' | 'cp', names: string[]
-): string {
+export function withTargetConstraint(query: string, category: 'character' | 'music' | 'cp', names: string[]): string {
   const members = names.map((name) => JSON.stringify(name)).join(',')
-  const target = category === 'cp'
-    ? `cp=(${members})`
-    : `${category === 'character' ? 'chars' : 'musics'}:[${members}]`
+  const target = category === 'cp' ? `cp=(${members})` : `${category === 'character' ? 'chars' : 'musics'}:[${members}]`
   return query.trim() ? `(${query}) AND ${target}` : target
 }
 

@@ -64,8 +64,12 @@ const route = useRoute()
 // 资源索引(后端 vote-objects)异步加载；加载完成后触发图片 computed 重算
 const resourceReady = ref(false)
 ensureVoteObjectResources()
-  .then(() => { resourceReady.value = true })
-  .catch(() => {})
+  .then(() => {
+    resourceReady.value = true
+  })
+  .catch(() => {
+    /* Resource load failure leaves fallback state intact. */
+  })
 
 const characterRank = ref(
   Number(route.query.rank ? (Array.isArray(route.query.rank) ? route.query.rank[0] : route.query.rank) : 1)
