@@ -216,10 +216,11 @@ watchEffect(() => {
         (result.value.queryCPSingle.cp.c ? ' x ' + result.value.queryCPSingle.cp.c : '')
       setSiteTitle(coupleName.value)
       const cp = result.value.queryCPSingle.cp
-      q.value = withTargetConstraint(
-        getAdditionalConstraintString(additionalConstraint.value), 'cp',
-        [cp.a, cp.b, ...(cp.c ? [cp.c] : [])]
-      )
+      q.value = withTargetConstraint(getAdditionalConstraintString(additionalConstraint.value), 'cp', [
+        cp.a,
+        cp.b,
+        ...(cp.c ? [cp.c] : []),
+      ])
       voteCount.value = result.value.queryCPSingle.voteCount
       firstVoteCount.value = result.value.queryCPSingle.firstVoteCount
       firstVotePercentage.value = toPercentageString(result.value.queryCPSingle.firstVotePercentage)
@@ -241,8 +242,7 @@ watchEffect(() => {
           (item) => item.name === (result.value?.queryCPSingle.cp[i] || 'ERROR')
         )
         if (index === -1) continue
-        // @ts-ignore:不能将类型“string”分配给类型“"aActive" | "bActive" | "cActive"”
-        const iActive: 'aActive' | 'bActive' | 'cActive' = i + 'Active'
+        const iActive: 'aActive' | 'bActive' | 'cActive' = `${i}Active`
         coupleMeta.value.push({
           rank: result.value.queryCharacterRanking.entries[index].rank,
           name: result.value.queryCPSingle.cp[i] || 'ERROR',

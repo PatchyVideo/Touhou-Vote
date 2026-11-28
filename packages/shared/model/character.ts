@@ -25,7 +25,7 @@ export class Character {
     honmei = false,
     kind: ('old' | 'new' | 'book' | 'CD' | 'others' | '')[] = ['others'],
     work = ['其他'],
-    workIds: number[] = [],
+    workIds: number[] = []
   ) {
     this.id = id
     this.name = name

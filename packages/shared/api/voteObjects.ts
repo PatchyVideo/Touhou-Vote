@@ -45,17 +45,13 @@ export interface VoteObjectsResponse<T = VoteObjectItem> {
 
 export type VoteObjectCategory = 'characters' | 'music'
 
-export function voteObjectsUrl(
-  base: string,
-  category: VoteObjectCategory,
-  voteYear: number,
-): string {
+export function voteObjectsUrl(base: string, category: VoteObjectCategory, voteYear: number): string {
   return `${base.replace(/\/$/, '')}/${category}?vote_year=${voteYear}`
 }
 
 export async function fetchVoteObjects<T = VoteObjectItem>(
   url: string,
-  init?: RequestInit,
+  init?: RequestInit
 ): Promise<VoteObjectsResponse<T>> {
   const res = await fetch(url, { credentials: 'include', ...(init || {}) })
   if (!res.ok) throw new Error(`vote-objects HTTP ${res.status}`)
@@ -70,9 +66,7 @@ export function flattenItems<T>(resp: VoteObjectsResponse<T>): T[] {
   return resp.groups.flatMap((g) => g.items)
 }
 
-export function indexByName<T extends { name: string }>(
-  items: T[],
-): Map<string, T> {
+export function indexByName<T extends { name: string }>(items: T[]): Map<string, T> {
   const map = new Map<string, T>()
   for (const item of items) map.set(item.name, item)
   return map

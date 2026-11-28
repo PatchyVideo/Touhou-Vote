@@ -117,10 +117,7 @@ function clearGroupAnswer(groupDraft: QuestionnaireGroupAnswerDraftV2, nextQuest
   groupDraft.input = ''
 }
 
-function chooseTriggeredQuestionId(
-  currentQuestionId: number | null,
-  triggeredQuestionIds: number[]
-): number | null {
+function chooseTriggeredQuestionId(currentQuestionId: number | null, triggeredQuestionIds: number[]): number | null {
   if (!triggeredQuestionIds.length) return null
   if (currentQuestionId != null && triggeredQuestionIds.includes(currentQuestionId)) return currentQuestionId
   return triggeredQuestionIds[0]
@@ -204,8 +201,8 @@ function applyVisibilityAndQuestionBranch(
       group.order === 1
         ? group.questions[0]?.id ?? null
         : triggerQuestionIds.length
-          ? chooseTriggeredQuestionId(groupDraft.activeQuestionId, triggerQuestionIds)
-          : getDefaultVisibleQuestionId(group)
+        ? chooseTriggeredQuestionId(groupDraft.activeQuestionId, triggerQuestionIds)
+        : getDefaultVisibleQuestionId(group)
 
     if (nextQuestionId !== groupDraft.activeQuestionId) {
       clearGroupAnswer(groupDraft, nextQuestionId)
@@ -295,10 +292,7 @@ function buildRuntimeQuestion(
     })),
     selectedOptionIds,
     input: groupDraft.input,
-    done:
-      question.type === 'Input'
-        ? groupDraft.input.trim().length > 0
-        : groupDraft.selectedOptionIds.length > 0,
+    done: question.type === 'Input' ? groupDraft.input.trim().length > 0 : groupDraft.selectedOptionIds.length > 0,
   }
 }
 
@@ -315,9 +309,7 @@ export function parseQuestionnaireRuntimeV2(
     const groupDraft = normalizedDraft.groups.find((item) => item.groupId === group.id) ?? createEmptyGroupDraft(group)
     const visible = groupDraft.activeQuestionId != null
     const triggerQuestionIds = triggerMap.get(group.id) ?? []
-    const activeQuestion = visible
-      ? findQuestionInGroup(group, groupDraft.activeQuestionId)
-      : null
+    const activeQuestion = visible ? findQuestionInGroup(group, groupDraft.activeQuestionId) : null
 
     const runtimeQuestion = activeQuestion ? buildRuntimeQuestion(activeQuestion, groupDraft, mutexTargets) : null
 

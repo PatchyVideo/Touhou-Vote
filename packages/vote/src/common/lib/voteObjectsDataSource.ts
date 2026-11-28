@@ -33,12 +33,8 @@ export const characterVoteObjectsLoading = ref(false)
 export const musicVoteObjectsLoading = ref(false)
 export const characterVoteObjectsError = ref<string | null>(null)
 export const musicVoteObjectsError = ref<string | null>(null)
-export const voteObjectsLoading = computed(
-  () => characterVoteObjectsLoading.value || musicVoteObjectsLoading.value,
-)
-export const voteObjectsError = computed(
-  () => characterVoteObjectsError.value ?? musicVoteObjectsError.value,
-)
+export const voteObjectsLoading = computed(() => characterVoteObjectsLoading.value || musicVoteObjectsLoading.value)
+export const voteObjectsError = computed(() => characterVoteObjectsError.value ?? musicVoteObjectsError.value)
 
 export const characterFilterMeta = ref<VoteObjectFilterMeta>({ kinds: [], works: [] })
 export const musicFilterMeta = ref<VoteObjectFilterMeta>({ kinds: [], works: [] })
@@ -74,7 +70,7 @@ function enrichCharacter(item: VoteObjectItem): Character {
     false,
     toKinds(item.workTypes),
     workNames,
-    item.workIds,
+    item.workIds
   )
 }
 
@@ -92,29 +88,25 @@ function enrichMusic(item: VoteObjectItem): Music {
     false,
     toKinds(item.workTypes),
     item.include ?? [],
-    item.aliases ?? [],
+    item.aliases ?? []
   )
 }
 
 // ── 扁平列表 ──────────────────────────────────────────────────────────────
 export const characterListFromBackend = computed<Character[]>(() =>
-  characterGroupsRaw.value.flatMap((g) => g.items.map(enrichCharacter)),
+  characterGroupsRaw.value.flatMap((g) => g.items.map(enrichCharacter))
 )
 
 export const musicListFromBackend = computed<Music[]>(() =>
-  musicGroupsRaw.value.flatMap((g) => g.items.map(enrichMusic)),
+  musicGroupsRaw.value.flatMap((g) => g.items.map(enrichMusic))
 )
 
 // ── 分组名列表(供筛选下拉)───────────────────────────────────────────────
-export const characterGroupNames = computed<string[]>(() =>
-  characterGroupsRaw.value.map((g) => g.group),
-)
-export const musicGroupNames = computed<string[]>(() =>
-  musicGroupsRaw.value.map((g) => g.group),
-)
+export const characterGroupNames = computed<string[]>(() => characterGroupsRaw.value.map((g) => g.group))
+export const musicGroupNames = computed<string[]>(() => musicGroupsRaw.value.map((g) => g.group))
 
 // ── 加载 ──────────────────────────────────────────────────────────────────
-let resolveReady: () => void = () => {}
+let resolveReady: (() => void) | null = null
 export const voteObjectsReady: Promise<void> = new Promise((r) => {
   resolveReady = r
 })
@@ -125,7 +117,7 @@ let musicRefresh: Promise<void> | null = null
 function markReady(): void {
   if (!readyResolved) {
     readyResolved = true
-    resolveReady()
+    resolveReady?.()
   }
 }
 
@@ -192,10 +184,7 @@ function combineFilterMeta(characterMeta: VoteObjectFilterMeta, musicMeta: VoteO
   }
 }
 
-function commitCharacterVoteObjects(
-  groups: VoteObjectGroup<VoteObjectItem>[],
-  meta: VoteObjectFilterMeta,
-): void {
+function commitCharacterVoteObjects(groups: VoteObjectGroup<VoteObjectItem>[], meta: VoteObjectFilterMeta): void {
   // 校验和合并均先完成，避免准备失败后只更新了一部分内存资料。
   validateVoteObjects(groups, meta)
   const combinedMeta = combineFilterMeta(meta, musicFilterMeta.value)
@@ -204,10 +193,7 @@ function commitCharacterVoteObjects(
   filterMeta.value = combinedMeta
 }
 
-function commitMusicVoteObjects(
-  groups: VoteObjectGroup<VoteObjectItem>[],
-  meta: VoteObjectFilterMeta,
-): void {
+function commitMusicVoteObjects(groups: VoteObjectGroup<VoteObjectItem>[], meta: VoteObjectFilterMeta): void {
   validateVoteObjects(groups, meta)
   const combinedMeta = combineFilterMeta(characterFilterMeta.value, meta)
   musicGroupsRaw.value = groups
@@ -279,23 +265,18 @@ export function loadMusicVoteObjects(force = false): Promise<void> {
 
 /** 需要两类的场景(导出海报等)。 */
 export function loadVoteObjects(force = false): Promise<void> {
-  return Promise.all([
-    loadCharacterVoteObjects(force),
-    loadMusicVoteObjects(force),
-  ]).then(() => {
+  return Promise.all([loadCharacterVoteObjects(force), loadMusicVoteObjects(force)]).then(() => {
     markReady()
   })
 }
 
-function dedupeKinds(
-  kinds: { type: string; label: string }[],
-): { type: string; label: string }[] {
+function dedupeKinds(kinds: { type: string; label: string }[]): { type: string; label: string }[] {
   const seen = new Set<string>()
   return kinds.filter((k) => (seen.has(k.type) ? false : (seen.add(k.type), true)))
 }
 
 function dedupeWorks(
-  works: { workId: number; name: string; type: string }[],
+  works: { workId: number; name: string; type: string }[]
 ): { workId: number; name: string; type: string }[] {
   const seen = new Set<number>()
   return works.filter((w) => (seen.has(w.workId) ? false : (seen.add(w.workId), true)))

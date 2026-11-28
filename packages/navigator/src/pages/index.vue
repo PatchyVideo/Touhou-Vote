@@ -1,22 +1,21 @@
 <template>
   <!-- 背景层：保持不变 -->
-  <div class="fixed inset-0 -z-1 w-screen h-screen bg-gradient-to-b from-pink-500/10 to-pink-500/5 pointer-events-none"></div>
-  
+  <div
+    class="fixed inset-0 -z-1 w-screen h-screen bg-gradient-to-b from-pink-500/10 to-pink-500/5 pointer-events-none"
+  ></div>
+
   <div class="w-full max-w-screen-lg mx-auto">
     <div class="flex flex-col py-10vh lg:py-15vh mx-2">
       <!-- Header -->
       <div class="quicksand text-gray-800 md:text-xl font-bold">中文东方人气投票组委会</div>
-      
+
       <h1 class="text-5xl mt-2 mb-4">
         <img class="h-12" alt="中文东方人气投票" src="@/assets/title.svg" />
       </h1>
 
       <!-- 最新一届的大按钮 -->
       <a
-        class="group flex flex-row flex-nowrap items-center gap-2 my-3 md:my-4 p-2 md:p-4 rounded-xl border-2 md:border-4 border-pink-300 border-dashed 
-               hover:border-solid hover:bg-pink-50 
-               transition-all duration-300 ease-out
-               hover:-translate-y-1.5 hover:shadow-[0_10px_40px_-10px_rgba(236,72,153,0.3)]"
+        class="group flex flex-row flex-nowrap items-center gap-2 my-3 md:my-4 p-2 md:p-4 rounded-xl border-2 md:border-4 border-pink-300 border-dashed hover:border-solid hover:bg-pink-50 transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_10px_40px_-10px_rgba(236,72,153,0.3)]"
         :href="'/' + latestLink"
       >
         <div
@@ -29,12 +28,16 @@
             <template v-if="voting">
               参与第{{ latestTitle }}回人气投票
               <!-- 让箭头也有个小动画 -->
-              <i class="inline-block align-text-bottom mb-px md:mb-1 i-carbon-arrow-right group-hover:translate-x-1 transition-transform"></i>
+              <i
+                class="inline-block align-text-bottom mb-px md:mb-1 i-carbon-arrow-right group-hover:translate-x-1 transition-transform"
+              ></i>
             </template>
             <template v-else>查看第{{ latestTitle }}回人气投票结果</template>
           </div>
           <div class="text-sm sm:text-base text-gray-600 mt-1">
-            <template v-if="voting">距结束还有 <span class="font-mono font-bold">{{ ddlHint }}</span></template>
+            <template v-if="voting"
+              >距结束还有 <span class="font-mono font-bold">{{ ddlHint }}</span></template
+            >
             <template v-else>投票时间 {{ latestTime }}</template>
           </div>
         </div>
@@ -43,12 +46,9 @@
       <!-- 往届列表 -->
       <div class="grid lg:grid-cols-2 gap-3">
         <a
-          v-for="([link, title, icon, time, _, originalIndex]) in resultList.slice(1)"
+          v-for="[link, title, icon, time, _, originalIndex] in resultList.slice(1)"
           :key="link"
-          class="flex flex-row items-center flex-nowrap gap-2 p-2 md:px-3 md:py-2 rounded-lg border-2 border-pink-300 border-dotted 
-                 hover:border-solid hover:bg-pink-50 
-                 transition-all duration-300 ease-out
-                 hover:-translate-y-1 hover:shadow-[0_4px_20px_-4px_rgba(236,72,153,0.2)]"
+          class="flex flex-row items-center flex-nowrap gap-2 p-2 md:px-3 md:py-2 rounded-lg border-2 border-pink-300 border-dotted hover:border-solid hover:bg-pink-50 transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-[0_4px_20px_-4px_rgba(236,72,153,0.2)]"
           :href="'/' + link"
         >
           <div
@@ -66,12 +66,12 @@
       <!-- Copyright -->
       <div class="quicksand w-full text-center my-6 text-gray-500 text-sm">
         &copy; Copyright 2022 中文东方人气投票组委会. Licensed under GPL-3.0.<br />
-        Backend Deployed on <a class="text-pink-500 hover:underline" target="_blank" href="https://cloud.touhou.best">车万云</a>.
+        Backend Deployed on
+        <a class="text-pink-500 hover:underline" target="_blank" href="https://cloud.touhou.best">车万云</a>.
       </div>
     </div>
   </div>
 </template>
-
 
 <script lang="ts" setup>
 import { computed } from 'vue'
@@ -98,9 +98,15 @@ const resultListRaw: PollTuple[] = [
 ]
 
 const resultListIconPosition = [
-  'bg-left-top', 'bg-top', 'bg-right-top',
-  'bg-left', 'bg-center', 'bg-right',
-  'bg-left-bottom', 'bg-bottom', 'bg-right-bottom',
+  'bg-left-top',
+  'bg-top',
+  'bg-right-top',
+  'bg-left',
+  'bg-center',
+  'bg-right',
+  'bg-left-bottom',
+  'bg-bottom',
+  'bg-right-bottom',
 ]
 
 // 把index给塞进去，原来倒序排列会让图片被搞乱，所以这里先正序塞index再倒序，虽然原来也没给倒序的按钮

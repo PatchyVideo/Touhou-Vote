@@ -108,9 +108,12 @@ const { GraphTimeRange, dateRangeText, setResultTimeline, getTrendData } = useRe
 
 const resourceReady = ref(false)
 ensureVoteObjectResources()
-  .then(() => { resourceReady.value = true })
-  .catch(() => {})
-
+  .then(() => {
+    resourceReady.value = true
+  })
+  .catch(() => {
+    /* Resource load failure leaves fallback state intact. */
+  })
 
 const totalUniqueItemsMusic = ref(-1)
 const totalFirstMusic = ref(-1)

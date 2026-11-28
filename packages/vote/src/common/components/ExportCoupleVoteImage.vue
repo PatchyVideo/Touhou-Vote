@@ -1,9 +1,6 @@
 <template>
   <div class="w-full">
-    <button
-      class="px-4 py-2 bg-pink-600 text-white rounded-xl hover:bg-pink-700 transition"
-      @click="handleOpenExport"
-    >
+    <button class="px-4 py-2 bg-pink-600 text-white rounded-xl hover:bg-pink-700 transition" @click="handleOpenExport">
       <icon-uil-image-download class="inline-block mr-2" />
       导出CP投票为图片
     </button>
@@ -38,16 +35,12 @@
       </div>
 
       <!-- 离屏渲染区域 (真正生成的图片内容) -->
-      <div style="position: absolute; left: -9999px; top: 0;">
-        <div ref="cardRef" class="w-[640px] bg-white p-10 flex flex-col font-sans" style="min-height: 1100px;">
+      <div style="position: absolute; left: -9999px; top: 0">
+        <div ref="cardRef" class="w-[640px] bg-white p-10 flex flex-col font-sans" style="min-height: 1100px">
           <!-- 顶部标题 -->
           <div class="flex justify-between items-end mb-10">
-            <h1 class="text-3xl font-black text-black">
-              {{ userName }}的CP组合投票
-            </h1>
-            <span class="text-gray-400 text-lg font-bold">
-              第{{ voteYear }}回中文东方人气投票
-            </span>
+            <h1 class="text-3xl font-black text-black">{{ userName }}的CP组合投票</h1>
+            <span class="text-gray-400 text-lg font-bold"> 第{{ voteYear }}回中文东方人气投票 </span>
           </div>
 
           <!-- 本命CP卡片 -->
@@ -61,7 +54,7 @@
                 class="absolute inset-0 pointer-events-none opacity-40"
                 :style="{
                   background:
-                    'radial-gradient(900px 280px at 20% 10%, rgba(255,255,255,.35), transparent 60%), radial-gradient(900px 280px at 80% 0%, rgba(255,255,255,.18), transparent 55%)'
+                    'radial-gradient(900px 280px at 20% 10%, rgba(255,255,255,.35), transparent 60%), radial-gradient(900px 280px at 80% 0%, rgba(255,255,255,.18), transparent 55%)',
                 }"
               />
 
@@ -85,7 +78,9 @@
                   :key="char.id"
                   class="flex-1 max-w-[160px] flex justify-center"
                 >
-                  <div class="relative w-28 h-28 rounded-full overflow-hidden border-4 border-white border-opacity-60 bg-white">
+                  <div
+                    class="relative w-28 h-28 rounded-full overflow-hidden border-4 border-white border-opacity-60 bg-white"
+                  >
                     <img :src="char.image" class="w-full h-full object-cover" />
 
                     <!-- 主动：下部弓形区域 -->
@@ -94,7 +89,7 @@
                       class="absolute left-0 right-0 bottom-0 h-[30%] flex items-center justify-center"
                       :style="{
                         background: honmeiThemeColor,
-                        clipPath: 'ellipse(70% 80% at 50% 100%)'
+                        clipPath: 'ellipse(70% 80% at 50% 100%)',
                       }"
                     >
                       <span class="text-white text-xs font-black tracking-widest">主动</span>
@@ -106,10 +101,10 @@
               <!-- CP名字 -->
               <div class="text-center mb-6 relative">
                 <h2 class="text-4xl font-black mb-2 text-white">
-                  {{ honmeiCouple.characters.map(c => c.name).join(' × ') }}
+                  {{ honmeiCouple.characters.map((c) => c.name).join(' × ') }}
                 </h2>
                 <p class="text-lg font-bold opacity-90 text-white">
-                  {{ honmeiCouple.characters.map(c => c.works.join(' / ')).join(' | ') }}
+                  {{ honmeiCouple.characters.map((c) => c.works.join(' / ')).join(' | ') }}
                 </p>
               </div>
 
@@ -135,7 +130,7 @@
                 class="absolute inset-0 pointer-events-none opacity-35"
                 :style="{
                   background:
-                    'radial-gradient(700px 220px at 15% 0%, rgba(255,255,255,.30), transparent 60%), radial-gradient(700px 220px at 90% -10%, rgba(255,255,255,.15), transparent 55%)'
+                    'radial-gradient(700px 220px at 15% 0%, rgba(255,255,255,.30), transparent 60%), radial-gradient(700px 220px at 90% -10%, rgba(255,255,255,.15), transparent 55%)',
                 }"
               />
 
@@ -147,7 +142,9 @@
                     :key="char.id"
                     class="flex-1 max-w-[170px] flex justify-center"
                   >
-                    <div class="relative w-20 h-20 rounded-full overflow-hidden border-2 border-white border-opacity-60 bg-white">
+                    <div
+                      class="relative w-20 h-20 rounded-full overflow-hidden border-2 border-white border-opacity-60 bg-white"
+                    >
                       <img :src="char.image" class="w-full h-full object-cover" />
 
                       <!-- 主动：下部弓形区域（用该卡片主题色） -->
@@ -156,7 +153,7 @@
                         class="absolute left-0 right-0 bottom-0 h-[32%] flex items-center justify-center"
                         :style="{
                           background: cpThemeColor(cp),
-                          clipPath: 'ellipse(70% 80% at 50% 100%)'
+                          clipPath: 'ellipse(70% 80% at 50% 100%)',
                         }"
                       >
                         <span class="text-white text-[10px] font-black tracking-widest">主动</span>
@@ -168,7 +165,7 @@
                 <!-- CP名字 -->
                 <div class="text-center mt-4">
                   <div class="text-xl font-black text-white break-words whitespace-normal px-2 drop-shadow">
-                    {{ cp.characters.map(c => c.name).join(' × ') }}
+                    {{ cp.characters.map((c) => c.name).join(' × ') }}
                   </div>
                 </div>
               </div>
@@ -177,8 +174,12 @@
 
           <!-- 底部装饰信息 -->
           <div class="mt-auto pt-10 border-t-2 border-gray-50 flex flex-col items-center text-gray-400">
-            <div class="w-36 h-36 mb-3 rounded-lg border-2 border-accent-color-200 bg-accent-color-100 flex items-center justify-center">
-              <div class="w-24 h-24 border-4 border-gray-500 bg-white flex items-center justify-center text-center text-xs leading-5 font-bold text-gray-500">
+            <div
+              class="w-36 h-36 mb-3 rounded-lg border-2 border-accent-color-200 bg-accent-color-100 flex items-center justify-center"
+            >
+              <div
+                class="w-24 h-24 border-4 border-gray-500 bg-white flex items-center justify-center text-center text-xs leading-5 font-bold text-gray-500"
+              >
                 TOUHOU
                 <br />
                 VOTE
@@ -201,10 +202,10 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed } from 'vue'
+import { computed, ref } from 'vue'
 import VoteMessageBox from './VoteMessageBox.vue'
 import { getExportCoupleData, getExportCoupleDataFromDataSource } from '@/common/lib/exportVoteData'
-import { getDataSourceMode, type DataSourceMode } from '@/common/lib/voteDataSource'
+import { type DataSourceMode, getDataSourceMode } from '@/common/lib/voteDataSource'
 import { characterList } from '@/vote-character/lib/characterList'
 import { voteYear } from '@/common/lib/voteYear'
 import { popMessageText } from '@/common/lib/popMessage'
@@ -238,12 +239,20 @@ function normalizeColor(input: string | undefined) {
   const hexMatch = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(color)
   if (!hexMatch) return fallback
   const hex = hexMatch[1]
-  const rgb = hex.length === 3
-    ? hex.split('').map((c) => parseInt(c + c, 16))
-    : [hex.slice(0, 2), hex.slice(2, 4), hex.slice(4, 6)].map((c) => parseInt(c, 16))
+  const rgb =
+    hex.length === 3
+      ? hex.split('').map((c) => parseInt(c + c, 16))
+      : [hex.slice(0, 2), hex.slice(2, 4), hex.slice(4, 6)].map((c) => parseInt(c, 16))
   const luminance = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255
   if (luminance > 0.9) return palette.fallback.contrast
-  return `#${hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex}`
+  return `#${
+    hex.length === 3
+      ? hex
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : hex
+  }`
 }
 
 // 完整CP数据类型（包含角色信息）
@@ -266,22 +275,22 @@ type FullCoupleData = {
 const fullCoupleData = computed<FullCoupleData[]>(() => {
   return voteCoupleData.value.map((cp) => {
     // 获取3个角色
-    const charA = characterList.value.find(c => c.id === cp.idA)
-    const charB = characterList.value.find(c => c.id === cp.idB)
-    const charC = characterList.value.find(c => c.id === cp.idC)
+    const charA = characterList.value.find((c) => c.id === cp.idA)
+    const charB = characterList.value.find((c) => c.id === cp.idB)
+    const charC = characterList.value.find((c) => c.id === cp.idC)
 
     // 确定主动方索引
-    const activeIndex = cp.active ? [charA, charB, charC].findIndex(c => c?.id === cp.active) : -1
+    const activeIndex = cp.active ? [charA, charB, charC].findIndex((c) => c?.id === cp.active) : -1
 
     // 过滤出有效角色（两人/三人都支持）
     const characters = [charA, charB, charC]
-      .filter(c => c && c.id !== '0')
-      .map(c => ({
+      .filter((c) => c && c.id !== '0')
+      .map((c) => ({
         id: c!.id,
         name: c!.name,
         works: c!.work || [],
         color: normalizeColor(c!.color),
-        image: getExportAssetUrl(c!.image || '')
+        image: getExportAssetUrl(c!.image || ''),
       }))
 
     return {
@@ -291,17 +300,17 @@ const fullCoupleData = computed<FullCoupleData[]>(() => {
       activeIndex,
       isHonmei: cp.isHonmei,
       reason: cp.reason || '',
-      characters
+      characters,
     }
   })
 })
 
 const honmeiCouple = computed(() => {
-  return fullCoupleData.value.find(cp => cp.isHonmei)
+  return fullCoupleData.value.find((cp) => cp.isHonmei)
 })
 
 const otherCouples = computed(() => {
-  return fullCoupleData.value.filter(cp => !cp.isHonmei)
+  return fullCoupleData.value.filter((cp) => !cp.isHonmei)
 })
 
 const generatingText = computed(() => (fetchingVoteData.value ? '正在获取投票信息...' : '正在生成图片...'))

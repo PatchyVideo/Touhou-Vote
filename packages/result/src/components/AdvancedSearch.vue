@@ -282,19 +282,29 @@ import { useVModel } from '@vueuse/core'
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string'
 import { ensureVoteObjectResources, getCharacterNames, getMusicNames } from '@/lib/voteObjectResources'
 import type { QuestionnaireQuestionV2 } from '@touhou-vote/shared/data/questionnaireV2'
-import { ensureQuestionnaireStructure, questionnaireIndex, questionnaireLoading, questionnaireError } from '@/lib/Questionnaire'
+import {
+  ensureQuestionnaireStructure,
+  questionnaireError,
+  questionnaireIndex,
+  questionnaireLoading,
+} from '@/lib/Questionnaire'
 import VoteSelect from '@/components/VoteSelect.vue'
 
 function loadQuestionnaireDefinitions(): void {
-  void ensureQuestionnaireStructure().catch(() => { /* Shared error is displayed below. */ })
+  void ensureQuestionnaireStructure().catch(() => {
+    /* Shared error is displayed below. */
+  })
 }
 loadQuestionnaireDefinitions()
 
 const resourceReady = ref(false)
 ensureVoteObjectResources()
-  .then(() => { resourceReady.value = true })
-  .catch(() => {})
-
+  .then(() => {
+    resourceReady.value = true
+  })
+  .catch(() => {
+    /* Resource load failure leaves fallback state intact. */
+  })
 
 const props = defineProps({
   open: {
@@ -469,9 +479,7 @@ function changeSearchRange(value: SearchRange): void {
 const characterItemList = computed(() => {
   void resourceReady.value
   return getCharacterNames()
-    .filter(
-      (name) => characters.value.findIndex((item2) => item2 === name) === -1 && name != charactersFirst.value
-    )
+    .filter((name) => characters.value.findIndex((item2) => item2 === name) === -1 && name != charactersFirst.value)
     .map((name) => {
       return {
         name,
@@ -571,10 +579,13 @@ const questionnaireAnswer = ref({
 const questionnaireItemList = computed(() =>
   (questionnaireIndex.value?.questions ?? [])
     .map(({ question }) => question)
-    .filter((question) => question.code && question.options.some((option) => option.code) && (
-      (question.type === 'Single' && !questionnaires.value.some((item) => item.questionID === question.code)) ||
-      (question.type === 'Multiple' && checkQuestionAvailable(question))
-    ))
+    .filter(
+      (question) =>
+        question.code &&
+        question.options.some((option) => option.code) &&
+        ((question.type === 'Single' && !questionnaires.value.some((item) => item.questionID === question.code)) ||
+          (question.type === 'Multiple' && checkQuestionAvailable(question)))
+    )
     .map((question) => ({ name: question.content, value: question.code! }))
 )
 const questionnaireAnswerIitemList = computed(() => {
@@ -584,8 +595,11 @@ const questionnaireAnswerIitemList = computed(() => {
     .map((option) => ({ name: option.content, value: option.code! }))
 })
 function checkQuestionAvailable(question: QuestionnaireQuestionV2): boolean {
-  return question.options.some((option) => option.code &&
-    !questionnaires.value.some((item) => item.questionID === question.code && item.answerID === option.code))
+  return question.options.some(
+    (option) =>
+      option.code &&
+      !questionnaires.value.some((item) => item.questionID === question.code && item.answerID === option.code)
+  )
 }
 function addQuestion() {
   if (questionnaireQuestion.value.name === '' || questionnaireAnswer.value.name === '') return

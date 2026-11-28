@@ -94,11 +94,7 @@
     </template>
   </div>
 
-  <QuestionnaireChange
-    v-model:open="open"
-    :questionnaire-id="questionnaireIdParam"
-    @change-question="changeQuestion"
-  />
+  <QuestionnaireChange v-model:open="open" :questionnaire-id="questionnaireIdParam" @change-question="changeQuestion" />
 
   <button
     v-if="screenSizes['lg'] && screenSizes['<2xl']"
@@ -117,9 +113,7 @@
         <div>可以通过页面顶部的下拉菜单快速切换问卷或问题。</div>
       </div>
       <div v-else>
-        <div>
-          已保存本次问卷回答。开始投票前，请完成必填问卷，并至少完成一份选填问卷。
-        </div>
+        <div>已保存本次问卷回答。开始投票前，请完成必填问卷，并至少完成一份选填问卷。</div>
         <div>您是希望休息一下，还是继续填写/修改其他问卷呢？</div>
         <div>提示：可以通过页面顶部的下拉菜单快速切换问卷或问题。</div>
       </div>
@@ -142,8 +136,8 @@ import { useRoute, useRouter } from 'vue-router'
 import {
   firstCompleteQuestionnaireAll,
   getRuntime,
-  loadQuestionnaireStructure,
   isQuestionnaireAllDoneV2,
+  loadQuestionnaireStructure,
   markPaperSubmitted,
   preparePaperSubmission,
   questionnaires,
@@ -240,7 +234,11 @@ function drawerOpen(): void {
 
 const submitCompleteMessageBoxOpen = ref(false)
 
-const { mutate, loading: submiting, onError } = useMutation<{ submitPaperV2: boolean }>(gql`
+const {
+  mutate,
+  loading: submiting,
+  onError,
+} = useMutation<{ submitPaperV2: boolean }>(gql`
   mutation ($voteToken: String!, $answers: JSON!) {
     submitPaperV2(voteToken: $voteToken, answers: $answers)
   }

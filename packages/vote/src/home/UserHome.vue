@@ -1,7 +1,6 @@
 <template>
   <div class="page"></div>
-  <Teleport v-if="cardEditor" :to="editorTarget || 'body'" :disabled="!editorTarget"
-    ><VoteCard /></Teleport>
+  <Teleport v-if="cardEditor" :to="editorTarget || 'body'" :disabled="!editorTarget"><VoteCard /></Teleport>
   <!-- Mobile View -->
   <div v-if="screenSizes['<lg']" class="min-h-100vh flex flex-col text-sm">
     <!-- Top Nav -->

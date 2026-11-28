@@ -7,10 +7,10 @@
  */
 import { voteYear } from '@/lib/voteYear'
 import {
+  type VoteObjectItem,
   fetchVoteObjects,
   flattenItems,
   voteObjectsUrl,
-  type VoteObjectItem,
 } from '@touhou-vote/shared/api/voteObjects'
 
 const BASE = '/res-be/api/v1/vote-objects'
@@ -25,10 +25,7 @@ interface ResourceIndex {
 let index: ResourceIndex | null = null
 let inflight: Promise<ResourceIndex> | null = null
 
-function buildIndex(
-  characters: VoteObjectItem[],
-  music: VoteObjectItem[],
-): ResourceIndex {
+function buildIndex(characters: VoteObjectItem[], music: VoteObjectItem[]): ResourceIndex {
   const imageMap = (items: VoteObjectItem[]) => {
     const m = new Map<string, string>()
     for (const it of items) if (it.imageUrl) m.set(it.name, it.imageUrl)

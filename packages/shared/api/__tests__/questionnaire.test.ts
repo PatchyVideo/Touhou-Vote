@@ -1,16 +1,52 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { buildQuestionnaireIndex, fetchQuestionnaireStructure, meetsQuestionnaireCompletionPolicy } from '../questionnaire'
+import {
+  buildQuestionnaireIndex,
+  fetchQuestionnaireStructure,
+  meetsQuestionnaireCompletionPolicy,
+} from '../questionnaire'
 import type { QuestionnaireStructureResponse } from '../../data/questionnaireV2'
 
 export function structure(): QuestionnaireStructureResponse {
-  return { questionnaires: [{
-    id: 7, key: 'custom_survey', title: '后台标题', introduction: '', category: 'main', required: true, order: 1,
-    questionGroups: [{ id: 30, order: 1, hiddenByDefault: false, questions: [{
-      id: 100, code: '11011', type: 'Single', content: '后台题干', introduction: '',
-      options: [{ id: 200, code: '1101101', content: '后台选项', relatedQuestionIds: [], mutexOptionIds: [], optionGroup: 0 }],
-    }] }],
-  }] }
+  return {
+    questionnaires: [
+      {
+        id: 7,
+        key: 'custom_survey',
+        title: '后台标题',
+        introduction: '',
+        category: 'main',
+        required: true,
+        order: 1,
+        questionGroups: [
+          {
+            id: 30,
+            order: 1,
+            hiddenByDefault: false,
+            questions: [
+              {
+                id: 100,
+                code: '11011',
+                type: 'Single',
+                content: '后台题干',
+                introduction: '',
+                options: [
+                  {
+                    id: 200,
+                    code: '1101101',
+                    content: '后台选项',
+                    relatedQuestionIds: [],
+                    mutexOptionIds: [],
+                    optionGroup: 0,
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  }
 }
 
 test('backend codes locate real nodes and ownership without decoding IDs', () => {
@@ -38,7 +74,9 @@ test('HTTP and incomplete structure failures are rejected', async () => {
     await assert.rejects(fetchQuestionnaireStructure('/structure'), /503/)
     globalThis.fetch = async () => Response.json({ questionnaires: [{}] })
     await assert.rejects(fetchQuestionnaireStructure('/structure'), /结构/)
-  } finally { globalThis.fetch = original }
+  } finally {
+    globalThis.fetch = original
+  }
 })
 
 test('overall completion needs required A plus at least one optional extra', () => {

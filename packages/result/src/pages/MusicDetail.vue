@@ -399,9 +399,11 @@ watch(queryword, () => {
 const GUIMode = computed(() =>
   Number(route.query.gui ? (Array.isArray(route.query.gui) ? route.query.gui[0] : route.query.gui) : 1)
 )
-const detailConstraint = computed(() => encodeAdditionalConstraint(
-  GUIMode.value ? getAdditionalConstraintString(additionalConstraint.value) : queryword.value
-))
+const detailConstraint = computed(() =>
+  encodeAdditionalConstraint(
+    GUIMode.value ? getAdditionalConstraintString(additionalConstraint.value) : queryword.value
+  )
+)
 watch(GUIMode, () => {
   queryRankingFetchMore({
     variables: GUIMode.value
@@ -520,7 +522,7 @@ watchEffect(() => {
       totalVotesMusic.value = result.value.queryMusicRanking.global.totalVotes
       averageVotesPerItemMusic.value = Math.round(result.value.queryMusicRanking.global.averageVotesPerItem)
       medianVotesPerItemMusic.value = result.value.queryMusicRanking.global.medianVotesPerItem
-      // @ts-expect-error
+      // @ts-expect-error entries from JSON.parse are untyped and mutated in-place to display strings
       resultMusics.value = JSON.parse(JSON.stringify(result.value.queryMusicRanking.entries)).map((item) => {
         item.firstVotePercentage = toPercentageString(item.firstVotePercentage)
         item.votePercentage = toPercentageString(item.votePercentage)

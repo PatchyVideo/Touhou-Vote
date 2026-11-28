@@ -25,7 +25,7 @@ export const questionnaires = ref<QuestionnaireDefinitionV2[]>([])
 export const structureLoading = ref(false)
 export const structureError = ref<string | null>(null)
 
-let resolveStructureReady: () => void = () => {}
+let resolveStructureReady: (() => void) | null = null
 // 成功 / 缓存命中 / 出错 都会 resolve,绝不挂起守卫。
 export const structureReady: Promise<void> = new Promise((resolve) => {
   resolveStructureReady = resolve
@@ -37,7 +37,7 @@ let structureLoaded = false
 function markStructureReady(): void {
   if (!structureReadyResolved) {
     structureReadyResolved = true
-    resolveStructureReady()
+    resolveStructureReady?.()
   }
 }
 
@@ -64,7 +64,9 @@ export function loadQuestionnaireStructure(force = false): Promise<void> {
   })()
 
   const pending = loadPromise
-  void pending.then(() => { loadPromise = null })
+  void pending.then(() => {
+    loadPromise = null
+  })
   return pending
 }
 
@@ -171,9 +173,9 @@ export const isQuestionnaireAllDoneV2 = computed<boolean>(() => {
 export const firstCompleteQuestionnaireAll = ref(true)
 
 // 问卷名称列表(供切换抽屉/首页使用)
-export const questionnaireKeyToNameV2 = computed<{ questionnaireId: number; key: string; name: string; category: string }[]>(
-  () => questionnaires.value.map((q) => ({ questionnaireId: q.id, key: q.key, name: q.title, category: q.category }))
-)
+export const questionnaireKeyToNameV2 = computed<
+  { questionnaireId: number; key: string; name: string; category: string }[]
+>(() => questionnaires.value.map((q) => ({ questionnaireId: q.id, key: q.key, name: q.title, category: q.category })))
 
 // ---------------- 持久化 ----------------
 export function persistDrafts(): void {
@@ -263,15 +265,13 @@ function applyPaperRows(rows: any[]): void {
     if (!draft || typeof draft.editRevision === 'string') continue
     let candidate = restored.get(questionnaireId)
     if (!candidate) {
-      candidate = { ...draft, groups: draft.groups.map(group => ({ ...group })) }
+      candidate = { ...draft, groups: draft.groups.map((group) => ({ ...group })) }
       restored.set(questionnaireId, candidate)
     }
     const groupDraft = candidate.groups.find((group) => group.groupId === Number(row.group_id))
     if (!groupDraft) continue
     if (row.active_question_id != null) groupDraft.activeQuestionId = Number(row.active_question_id)
-    groupDraft.selectedOptionIds = Array.isArray(row.selected_option_ids)
-      ? row.selected_option_ids.map(Number)
-      : []
+    groupDraft.selectedOptionIds = Array.isArray(row.selected_option_ids) ? row.selected_option_ids.map(Number) : []
     groupDraft.input = typeof row.input_text === 'string' ? row.input_text : ''
   }
   for (const questionnaire of questionnaires.value) {

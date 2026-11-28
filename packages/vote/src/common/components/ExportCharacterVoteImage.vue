@@ -16,7 +16,7 @@
           <p class="text-gray-500">{{ generatingText }}</p>
         </div>
 
-         <div v-else-if="previewImageUrl" class="w-full flex flex-col items-center">
+        <div v-else-if="previewImageUrl" class="w-full flex flex-col items-center">
           <div class="border rounded-lg shadow-inner bg-gray-50 overflow-hidden">
             <img :src="previewImageUrl" class="max-w-full max-h-[50vh] object-contain" />
           </div>
@@ -24,61 +24,67 @@
         </div>
 
         <div v-if="!generating && previewImageUrl" class="flex w-[30vh] gap-2">
-          <button class="flex-1 py-1 text-sm bg-accent-color-600 text-white rounded-lg font-semibold" @click="downloadImage">
+          <button
+            class="flex-1 py-1 text-sm bg-accent-color-600 text-white rounded-lg font-semibold"
+            @click="downloadImage"
+          >
             保存图片
           </button>
-          <button v-if="canShare" class="flex-1 py-1 text-sm bg-pink-500 text-white rounded-lg font-semibold" @click="shareImage">
+          <button
+            v-if="canShare"
+            class="flex-1 py-1 text-sm bg-pink-500 text-white rounded-lg font-semibold"
+            @click="shareImage"
+          >
             分享
           </button>
         </div>
       </div>
 
       <!-- 离屏渲染区域 (真正生成的图片内容) -->
-      <div style="position: absolute; left: -9999px; top: 0;">
-        <div 
-          ref="cardRef" 
-          class="w-[640px] bg-white p-10 flex flex-col font-sans"
-          style="min-height: 1100px;"
-        >
+      <div style="position: absolute; left: -9999px; top: 0">
+        <div ref="cardRef" class="w-[640px] bg-white p-10 flex flex-col font-sans" style="min-height: 1100px">
           <!-- 顶部标题 -->
           <div class="flex justify-between items-end mb-10">
-            <h1 class="text-3xl font-black text-black">
-              {{ userName }}的角色部门投票
-            </h1>
-            <span class="text-gray-400 text-lg font-bold">
-              第{{ voteYear }}回中文东方人气投票
-            </span>
+            <h1 class="text-3xl font-black text-black">{{ userName }}的角色部门投票</h1>
+            <span class="text-gray-400 text-lg font-bold"> 第{{ voteYear }}回中文东方人气投票 </span>
           </div>
 
           <!-- 本命角色卡片 -->
           <div v-if="honmeiCharacter" class="mb-12">
-            <div 
+            <div
               class="relative rounded-[2rem] p-8 text-white overflow-hidden shadow-lg"
               :style="{ background: darkenColor(honmeiCharacter.color || palette.fallback.honmei, 0.2) }"
             >
               <!-- 本命斜角标签 -->
               <div class="absolute top-0 right-0 w-32 h-32 overflow-hidden pointer-events-none">
-              <div class="absolute top-5 -right-12 w-40 h-9 bg-black bg-opacity-30 flex items-center justify-center transform rotate-45 shadow-sm">
-                <span class="text-white text-xl font-black tracking-[0.2em] uppercase leading-none -mt-1.5 select-none">
-                  本命票
-                </span>
-                
+                <div
+                  class="absolute top-5 -right-12 w-40 h-9 bg-black bg-opacity-30 flex items-center justify-center transform rotate-45 shadow-sm"
+                >
+                  <span
+                    class="text-white text-xl font-black tracking-[0.2em] uppercase leading-none -mt-1.5 select-none"
+                  >
+                    本命票
+                  </span>
+                </div>
               </div>
-            </div>
               <div class="flex items-center gap-8">
                 <!-- 头像 -->
-                <div class="w-36 h-36 rounded-full border-4 border-white border-opacity-60 overflow-hidden flex-shrink-0 bg-white">
+                <div
+                  class="w-36 h-36 rounded-full border-4 border-white border-opacity-60 overflow-hidden flex-shrink-0 bg-white"
+                >
                   <img :src="honmeiCharacter.image" class="w-full h-full object-cover" />
                 </div>
                 <!-- 名字信息 -->
                 <div class="flex-1 min-w-0">
-                  <h2 class="text-5xl font-black mb-3 break-words whitespace-normal text-white">{{ honmeiCharacter.name }}</h2>
+                  <h2 class="text-5xl font-black mb-3 break-words whitespace-normal text-white">
+                    {{ honmeiCharacter.name }}
+                  </h2>
                   <p class="text-xl font-bold opacity-90 break-words whitespace-normal text-white">
                     {{ honmeiCharacter.works.join(' / ') }}
                   </p>
                 </div>
               </div>
-              
+
               <!-- 理由区域 -->
               <div v-if="honmeiCharacter.reason" class="mt-8 pt-5 border-t border-white border-opacity-30">
                 <p class="text-xl leading-relaxed opacity-95 break-words whitespace-normal text-white text-left -mt-1">
@@ -90,16 +96,9 @@
 
           <!-- 其他角色网格 -->
           <div class="grid grid-cols-3 gap-y-12 gap-x-6 mb-16">
-            <div 
-              v-for="(char, index) in otherCharacters" 
-              :key="char.id" 
-              class="flex flex-col items-center text-center"
-            >
+            <div v-for="(char, index) in otherCharacters" :key="char.id" class="flex flex-col items-center text-center">
               <!-- 圆形头像外框 -->
-              <div 
-                class="w-32 h-32 rounded-full p-1 border-4 mb-4 shadow-sm"
-                :style="{ borderColor: char.color }"
-              >
+              <div class="w-32 h-32 rounded-full p-1 border-4 mb-4 shadow-sm" :style="{ borderColor: char.color }">
                 <div class="w-full h-full rounded-full overflow-hidden bg-gray-100">
                   <img :src="char.image" class="w-full h-full object-cover" />
                 </div>
@@ -113,19 +112,23 @@
 
           <!-- 底部装饰信息 -->
           <div class="mt-auto pt-10 border-t-2 border-gray-50 flex flex-col items-center text-gray-400">
-            <div class="w-36 h-36 mb-3 rounded-lg border-2 border-accent-color-200 bg-accent-color-100 flex items-center justify-center">
-              <div class="w-24 h-24 border-4 border-gray-500 bg-white flex items-center justify-center text-center text-xs leading-5 font-bold text-gray-500">
+            <div
+              class="w-36 h-36 mb-3 rounded-lg border-2 border-accent-color-200 bg-accent-color-100 flex items-center justify-center"
+            >
+              <div
+                class="w-24 h-24 border-4 border-gray-500 bg-white flex items-center justify-center text-center text-xs leading-5 font-bold text-gray-500"
+              >
                 TOUHOU
                 <br />
                 VOTE
               </div>
             </div>
             <p class="text-sm mb-4">打开 touhou.vote 参与投票</p>
-            
+
             <div class="text-center space-y-1 font-medium">
               <p>
-              投票链接：
-              <span class="underline">https://touhou.vote</span>
+                投票链接：
+                <span class="underline">https://touhou.vote</span>
               </p>
               <p>投票时间： xxxx年xx月xx日-xxxx年xx月xx日</p>
             </div>
@@ -137,10 +140,10 @@
 </template>
 
 <script lang="ts" setup>
-import { ref, computed } from 'vue'
+import { computed, ref } from 'vue'
 import VoteMessageBox from './VoteMessageBox.vue'
 import { getExportCharacterData, getExportCharacterDataFromDataSource } from '@/common/lib/exportVoteData'
-import { getDataSourceMode, type DataSourceMode } from '@/common/lib/voteDataSource'
+import { type DataSourceMode, getDataSourceMode } from '@/common/lib/voteDataSource'
 import { characterList } from '@/vote-character/lib/characterList'
 import { voteYear } from '@/common/lib/voteYear'
 import { popMessageText } from '@/common/lib/popMessage'
@@ -164,17 +167,25 @@ function normalizeColor(input: string | undefined) {
   const hexMatch = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(color)
   if (!hexMatch) return fallback
   const hex = hexMatch[1]
-  const rgb = hex.length === 3
-    ? hex.split('').map((c) => parseInt(c + c, 16))
-    : [hex.slice(0, 2), hex.slice(2, 4), hex.slice(4, 6)].map((c) => parseInt(c, 16))
+  const rgb =
+    hex.length === 3
+      ? hex.split('').map((c) => parseInt(c + c, 16))
+      : [hex.slice(0, 2), hex.slice(2, 4), hex.slice(4, 6)].map((c) => parseInt(c, 16))
   const luminance = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255
   if (luminance > 0.9) return palette.fallback.contrast
-  return `#${hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex}`
+  return `#${
+    hex.length === 3
+      ? hex
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : hex
+  }`
 }
 
 const fullCharacterData = computed(() => {
   return voteCharacterData.value.map((voteChar: { id: string; isHonmei: boolean; reason: string }) => {
-    const fullChar = characterList.value.find(c => c.id === voteChar.id)
+    const fullChar = characterList.value.find((c) => c.id === voteChar.id)
     return {
       id: voteChar.id,
       name: fullChar?.name || '未知角色',
@@ -182,17 +193,17 @@ const fullCharacterData = computed(() => {
       color: normalizeColor(fullChar?.color),
       image: getExportAssetUrl(fullChar?.image || ''),
       isHonmei: voteChar.isHonmei,
-      reason: voteChar.reason || ''
+      reason: voteChar.reason || '',
     }
   })
 })
 
 const honmeiCharacter = computed(() => {
-  return fullCharacterData.value.find(char => char.isHonmei)
+  return fullCharacterData.value.find((char) => char.isHonmei)
 })
 
 const otherCharacters = computed(() => {
-  return fullCharacterData.value.filter(char => !char.isHonmei)
+  return fullCharacterData.value.filter((char) => !char.isHonmei)
 })
 const generatingText = computed(() => (fetchingVoteData.value ? '正在获取投票信息...' : '正在生成图片...'))
 

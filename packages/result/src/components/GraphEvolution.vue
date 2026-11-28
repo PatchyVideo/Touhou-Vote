@@ -1,7 +1,10 @@
 <template>
   <div class="relative">
     <div ref="chartDom" class="w-full aspect-ratio-1/1 md:aspect-ratio-16/10"></div>
-    <div v-if="!xAxis.length || !hasVotes" class="absolute inset-0 flex items-center justify-center bg-white text-gray-500">
+    <div
+      v-if="!xAxis.length || !hasVotes"
+      class="absolute inset-0 flex items-center justify-center bg-white text-gray-500"
+    >
       {{ xAxis.length ? '暂无投票数据' : '暂无趋势时间信息' }}
     </div>
   </div>

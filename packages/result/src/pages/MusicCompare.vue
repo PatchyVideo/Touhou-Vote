@@ -512,7 +512,7 @@ watchEffect(() => {
       totalVotesMusic.value = result.value.queryMusicRanking.global.totalVotes
       averageVotesPerItemMusic.value = Math.round(result.value.queryMusicRanking.global.averageVotesPerItem)
       medianVotesPerItemMusic.value = result.value.queryMusicRanking.global.medianVotesPerItem
-      // @ts-expect-error
+      // @ts-expect-error entries from JSON.parse are untyped and mutated in-place to display strings
       resultMusics.value = JSON.parse(JSON.stringify(result.value.queryMusicRanking.entries)).map((item) => {
         item.voteCountLast1 = item.voteCountLast1 < 0 ? '-' : item.voteCountLast1
         item.voteCountLast2 = item.voteCountLast2 < 0 ? '-' : item.voteCountLast2

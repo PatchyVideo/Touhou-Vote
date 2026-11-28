@@ -102,7 +102,7 @@ export function setUserDataToLocalStorage(user: Voter, token: string, session: s
   localStorage.setItem('user', JSON.stringify(user))
   localStorage.setItem('voteToken', token)
   localStorage.setItem('sessionToken', session)
-  
+
   // 同时更新响应式变量
   voteToken.value = token
   sessionToken.value = session
@@ -177,7 +177,7 @@ export async function checkLoginStatus(needGetUserDataFromLocalStorage = false):
     deleteUserData()
     return
   }
-  
+
   // 开发模式下，跳过后端验证，直接使用本地数据
   if (isDevMode.value) {
     console.log('🔧 开发模式：跳过后端验证，使用本地数据')
@@ -186,7 +186,7 @@ export async function checkLoginStatus(needGetUserDataFromLocalStorage = false):
     await restorePaperV2(localStorage.getItem('voteToken') || '')
     return
   }
-  
+
   await fetch(`${API_PREFIX}/user-token-status`, {
     method: 'POST',
     headers: new Headers({
