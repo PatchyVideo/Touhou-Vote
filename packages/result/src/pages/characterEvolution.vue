@@ -1,5 +1,6 @@
 <template>
-  <div class="mx-1 my-3">
+  <ResultNotComputed v-if="resultNotComputed" />
+  <div v-else class="mx-1 my-3">
     <!-- Overview -->
     <div
       class="mb-0 md:m-5 p-3 space-y-3 bg-white bg-opacity-80 rounded-t md:bg-opacity-0 md:rounded md:flex md:justify-between md:items-center"
@@ -78,7 +79,7 @@
         <div class="md:my-1 px-3 py-1 bg-white bg-opacity-80 rounded-b md:bg-opacity-0 text-sm italic text-gray-700">
           * 该图表表示该角色随着投票进程的票数变化情况<br />
           * 其中减少的票数是因为投票人修改自己的投票去掉该角色而导致<br />
-          * 投票时间以当届公示为准
+          * {{ dateRangeText }}
         </div>
         <div class="px-3 pt-3 md:pt-1 text-lg border-b border-accent-300">总票数演进</div>
         <!-- Graph for vote evolution -->
@@ -91,18 +92,33 @@
   </div>
 </template>
 <script lang="ts" setup>
+import { useResultError } from '@/composables/resultError'
+import ResultNotComputed from '@/components/ResultNotComputed.vue'
 import { voteStart, voteYear } from '@/lib/voteYear'
 import { watchEffect } from 'vue'
 import NProgress from 'nprogress'
 import { gql, useLazyQuery, useQuery } from '@/composables/graphql'
 import type { Query } from '@/composables/graphql'
-import { characterList } from '@touhou-vote/shared/data/character'
+import { ensureVoteObjectResources, getCharacterNames } from '@/lib/voteObjectResources'
 import type { GraphDataLine } from '@/lib/Graph'
-import { GraphTimeRange, getTrendData } from '@/lib/Graph'
+import { useResultTimeline } from '@/lib/Graph'
 import VoteSelect from '@/components/VoteSelect.vue'
 import GraphEvolution from '@/components/GraphEvolution.vue'
 
+const { resultNotComputed, handleResultError } = useResultError()
+
 setSiteTitle('角色投票演进')
+
+const { GraphTimeRange, dateRangeText, setResultTimeline, getTrendData } = useResultTimeline()
+
+const resourceReady = ref(false)
+ensureVoteObjectResources()
+  .then(() => {
+    resourceReady.value = true
+  })
+  .catch(() => {
+    /* Resource load failure leaves fallback state intact. */
+  })
 
 const totalUniqueItemsCharacter = ref(-1)
 const totalFirstCharacter = ref(-1)
@@ -112,16 +128,17 @@ const ifMoreCharacterCanAdd = computed<boolean>(
   () => charactersForEvolution.value.length < 10 && !queryCharacterEbvolutionLoading.value
 )
 
-const characterItemList = computed(() =>
-  characterList
-    .filter((item) => charactersForEvolution.value.findIndex((item2) => item2 === item.name) === -1)
-    .map((item) => {
+const characterItemList = computed(() => {
+  void resourceReady.value
+  return getCharacterNames()
+    .filter((name) => charactersForEvolution.value.findIndex((item2) => item2 === name) === -1)
+    .map((name) => {
       return {
-        name: item.name,
-        value: item.name,
+        name,
+        value: name,
       }
     })
-)
+})
 const characterSelected = ref({
   name: '',
   value: '',
@@ -170,6 +187,9 @@ async function getCharacterEvolution(): Promise<void> {
         if (!fetchMoreResult) return previousQueryResult
         return fetchMoreResult
       },
+    })?.catch((error) => {
+      queryCharacterEbvolutionLoading.value = false
+      handleResultError(error)
     })
 }
 const {
@@ -182,6 +202,12 @@ const {
 } = useLazyQuery<Query>(
   gql`
     query ($voteStart: DateTimeUtc!, $voteYear: Int!, $names: [String!]!) {
+      queryResultTimeline(voteYear: $voteYear) {
+        voteStart
+        voteEnd
+        statisticsEnd
+        generatedAt
+      }
       queryCharacterTrend(voteStart: $voteStart, voteYear: $voteYear, names: $names) {
         trend {
           hrs
@@ -212,6 +238,7 @@ watchEffect(() => {
 })
 watchEffect(() => {
   if (resultCharacterEbvolution.value) {
+    setResultTimeline(resultCharacterEbvolution.value.queryResultTimeline)
     if (resultCharacterEbvolution.value.queryCharacterTrend) {
       trend.value = []
       trendFirst.value = []
@@ -230,10 +257,7 @@ watchEffect(() => {
     }
   }
 })
-queryCharacterEbvolutionError((err) => {
-  console.log(err.message)
-  alert('获取图表失败！')
-})
+queryCharacterEbvolutionError(handleResultError)
 
 const {
   result: queryRankingResult,
@@ -275,10 +299,7 @@ watchEffect(() => {
     }
   }
 })
-queryRankingError((err) => {
-  alert(err.message)
-  console.log('获取投票元信息失败！')
-})
+queryRankingError(handleResultError)
 </script>
 <style lang="postcss" scoped>
 .characterEvolutionGraph-enter-active,

@@ -1,5 +1,6 @@
 <template>
-  <div class="mx-1 my-3">
+  <ResultNotComputed v-if="resultNotComputed" />
+  <div v-else class="mx-1 my-3">
     <!-- Overview -->
     <div
       class="mb-0 md:m-5 p-3 space-y-3 bg-white bg-opacity-80 rounded-t md:bg-opacity-0 md:rounded md:flex md:justify-between md:items-center"
@@ -91,7 +92,7 @@
                     :to="
                       '/musicSingleDetail?rank=' +
                       item2.rank +
-                      (getAdditionalConstraintString(additionalConstraint) === '' ? '' : '&q=' + additionalConstraint)
+                      (detailConstraint === '' ? '' : '&q=' + detailConstraint)
                     "
                     >点击这里</router-link
                   >
@@ -136,24 +137,29 @@
   </div>
   <!-- Advanced Search -->
   <div
+    v-if="!resultNotComputed"
     class="z-49 shadow fixed bottom-10 right-5 bg-gray-50 cursor-pointer p-2 transition-opacity rounded-full dark:bg-gray-800"
     title="筛选"
     @click="openSearch()"
   >
     <div class="i-uil:file-search-alt text-2xl" />
   </div>
-  <AdvancedSearch v-model:open="search" :querymode="true" :musicSearchRange="true" />
+  <AdvancedSearch v-if="!resultNotComputed" v-model:open="search" :querymode="true" :musicSearchRange="true" />
 </template>
 
 <script lang="ts" setup>
+import { useResultError } from '@/composables/resultError'
+import ResultNotComputed from '@/components/ResultNotComputed.vue'
 import { voteStart, voteYear } from '@/lib/voteYear'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { gql, useQuery } from '@/composables/graphql'
 import type { Query } from '@/composables/graphql'
-import { getAdditionalConstraintString } from '@/lib/decodeAdditionalConstraint'
+import { encodeAdditionalConstraint, getAdditionalConstraintString } from '@/lib/decodeAdditionalConstraint'
 import { toPercentageString, toTimeFormat } from '@/lib/numberFormat'
 import NProgress from 'nprogress'
+
+const { resultNotComputed, handleResultError } = useResultError()
 
 setSiteTitle('音乐部门结果')
 
@@ -372,6 +378,9 @@ watch(additionalConstraint, () => {
       if (!fetchMoreResult) return previousQueryResult
       return fetchMoreResult
     },
+  })?.catch((error) => {
+    queryRankingLoading.value = false
+    handleResultError(error)
   })
 })
 const queryword = computed(() =>
@@ -394,10 +403,18 @@ watch(queryword, () => {
       if (!fetchMoreResult) return previousQueryResult
       return fetchMoreResult
     },
+  })?.catch((error) => {
+    queryRankingLoading.value = false
+    handleResultError(error)
   })
 })
 const GUIMode = computed(() =>
   Number(route.query.gui ? (Array.isArray(route.query.gui) ? route.query.gui[0] : route.query.gui) : 1)
+)
+const detailConstraint = computed(() =>
+  encodeAdditionalConstraint(
+    GUIMode.value ? getAdditionalConstraintString(additionalConstraint.value) : queryword.value
+  )
 )
 watch(GUIMode, () => {
   queryRankingFetchMore({
@@ -426,6 +443,9 @@ watch(GUIMode, () => {
       if (!fetchMoreResult) return previousQueryResult
       return fetchMoreResult
     },
+  })?.catch((error) => {
+    queryRankingLoading.value = false
+    handleResultError(error)
   })
 })
 const URLQuery = computed(() => route.query)
@@ -517,7 +537,7 @@ watchEffect(() => {
       totalVotesMusic.value = result.value.queryMusicRanking.global.totalVotes
       averageVotesPerItemMusic.value = Math.round(result.value.queryMusicRanking.global.averageVotesPerItem)
       medianVotesPerItemMusic.value = result.value.queryMusicRanking.global.medianVotesPerItem
-      // @ts-expect-error
+      // @ts-expect-error entries from JSON.parse are untyped and mutated in-place to display strings
       resultMusics.value = JSON.parse(JSON.stringify(result.value.queryMusicRanking.entries)).map((item) => {
         item.firstVotePercentage = toPercentageString(item.firstVotePercentage)
         item.votePercentage = toPercentageString(item.votePercentage)
@@ -533,10 +553,7 @@ watchEffect(() => {
     }
   }
 })
-queryRankingError((err) => {
-  alert(err.message)
-  console.log(err.message)
-})
+queryRankingError(handleResultError)
 
 const search = ref(false)
 function openSearch() {

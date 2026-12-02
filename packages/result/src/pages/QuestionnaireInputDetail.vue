@@ -1,4 +1,9 @@
 <template>
+  <div v-if="questionnaireLoading || loading" class="p-3">问卷回答加载中…</div>
+  <ResultNotComputed v-else-if="resultNotComputed" />
+  <div v-else-if="pageError" class="p-3">
+    {{ pageError }} <button class="underline" @click="loadAnswers">重试</button>
+  </div>
   <div class="mx-1 my-3">
     <!-- Overview -->
     <div
@@ -16,7 +21,7 @@
       </div>
       <span class="text-xl md:hidden">{{ questionName }}</span>
 
-      <div class="grid grid-cols-3 gap-1 text-sm md:text-base text-center">
+      <div v-if="answersReady" class="grid grid-cols-3 gap-1 text-sm md:text-base text-center">
         <div>
           <div>回答数</div>
           <div>{{ totalAnswers }}</div>
@@ -36,8 +41,9 @@
     * 本页面列出所有投票的时候用户填写的问题内容<br />
     * 可使用 Ctrl + F 或 ⌘ + F 调出浏览器自带的搜索功能进行搜索
   </div>
-  <div class="md:mx-5 p-3 divide-y-1 divide-accent-300">
+  <div v-if="answersReady" class="md:mx-5 p-3 divide-y-1 divide-accent-300">
     <div class="text-2xl py-0.5 border-b border-accent-600">回答列表</div>
+    <div v-if="!answersStr.length" class="py-2">暂无文本回答。</div>
     <div v-for="item in answersStr" :key="item" class="py-0.5 break-words">
       {{ item }}
     </div>
@@ -46,22 +52,27 @@
 <script lang="ts" setup>
 import { voteStart, voteYear } from '@/lib/voteYear'
 import { useRoute } from 'vue-router'
-import { gql, useQuery } from '@/composables/graphql'
+import { gql, useLazyQuery } from '@/composables/graphql'
 import type { Query } from '@/composables/graphql'
 import NProgress from 'nprogress'
-import { findQuestionWithQuestionID, qIDToID } from '@/lib/Questionnaire'
+import { isResultNotComputedError } from '@/lib/resultErrors'
+import ResultNotComputed from '@/components/ResultNotComputed.vue'
+import { ensureQuestionnaireStructure, findQuestionWithQuestionID, questionnaireLoading } from '@/lib/Questionnaire'
 const route = useRoute()
 
-const qid = ref(
+const qid = computed(() =>
   String(route.query.qid ? (Array.isArray(route.query.qid) ? route.query.qid[0] : route.query.qid) : 'q11011')
 )
-const q = ref(String(route.query.q ? (Array.isArray(route.query.q) ? route.query.q[0] : route.query.q) : ''))
-const questionName = ref('qid: ' + qid.value)
+const q = computed(() => String(route.query.q ? (Array.isArray(route.query.q) ? route.query.q[0] : route.query.q) : ''))
+const questionName = ref('问卷回答')
+const resultNotComputed = ref(false)
+const pageError = ref<string | null>(null)
+const answersReady = ref(false)
 const totalAnswers = ref(-1)
 const totalMale = ref(-1)
 const totalFemale = ref(-1)
 const answersStr = ref<string[]>([])
-const { result, loading, onError } = useQuery<Query>(
+const { result, loading, onError, load, refetch } = useLazyQuery<Query>(
   gql`
     query ($voteStart: DateTimeUtc!, $voteYear: Int!, $query: String, $questionsOfInterest: [String!]!) {
       queryQuestionnaire(
@@ -80,18 +91,45 @@ const { result, loading, onError } = useQuery<Query>(
       }
     }
   `,
-  q.value === ''
-    ? {
-        voteStart,
-        voteYear,
-        questionsOfInterest: [qid.value],
-      }
-    : {
-        voteStart,
-        voteYear,
-        query: q.value,
-        questionsOfInterest: [qid.value],
-      }
+  { voteStart, voteYear, query: q.value || undefined, questionsOfInterest: [qid.value] }
+)
+async function loadAnswers(): Promise<void> {
+  pageError.value = null
+  resultNotComputed.value = false
+  answersReady.value = false
+  try {
+    await ensureQuestionnaireStructure()
+    const definition = findQuestionWithQuestionID(qid.value)
+    if (!definition) {
+      pageError.value = '未找到对应问题。'
+      return
+    }
+    questionName.value = definition.question
+    setSiteTitle(definition.question)
+    const variables = { voteStart, voteYear, query: q.value || undefined, questionsOfInterest: [qid.value] }
+    const pending = load(undefined, variables)
+    if (pending === false) await refetch(variables)
+    else await pending
+    if (!pageError.value && !resultNotComputed.value) applyAnswers()
+  } catch (error) {
+    handleAnswersError(error)
+  }
+}
+function applyAnswers(): void {
+  if (!result.value?.queryQuestionnaire) return
+  const entry = result.value.queryQuestionnaire.entries.find((item) => item.questionId === qid.value)
+  totalAnswers.value = entry?.totalAnswers ?? 0
+  totalMale.value = entry?.totalMale ?? 0
+  totalFemale.value = entry?.totalFemale ?? 0
+  answersStr.value = entry?.answersStr ?? []
+  answersReady.value = true
+}
+watch(
+  [qid, q],
+  () => {
+    void loadAnswers()
+  },
+  { immediate: true }
 )
 watchEffect(() => {
   if (loading.value) {
@@ -100,24 +138,17 @@ watchEffect(() => {
     if (NProgress.isStarted()) NProgress.done()
   }
 })
-watchEffect(() => {
-  if (result.value) {
-    if (result.value.queryQuestionnaire) {
-      questionName.value = findQuestionWithQuestionID(
-        qIDToID(result.value.queryQuestionnaire.entries[0].questionId)
-      ).question
-      setSiteTitle(questionName.value)
-      totalAnswers.value = result.value.queryQuestionnaire.entries[0].totalAnswers
-      totalMale.value = result.value.queryQuestionnaire.entries[0].totalMale
-      totalFemale.value = result.value.queryQuestionnaire.entries[0].totalFemale
-      answersStr.value = result.value.queryQuestionnaire.entries[0].answersStr
-    }
-  }
+watch(result, () => {
+  if (!pageError.value && !resultNotComputed.value) applyAnswers()
 })
-onError((err) => {
-  alert(err.message)
-  console.log(err.message)
-})
+function handleAnswersError(error: unknown) {
+  loading.value = false
+  NProgress.done()
+  answersReady.value = false
+  resultNotComputed.value = isResultNotComputedError(error)
+  pageError.value = resultNotComputed.value ? null : error instanceof Error ? error.message : String(error)
+}
+onError(handleAnswersError)
 </script>
 <route lang="yaml">
 meta:

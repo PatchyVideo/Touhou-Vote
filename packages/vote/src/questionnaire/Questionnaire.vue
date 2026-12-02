@@ -20,7 +20,10 @@
 
     <div v-if="!runtime" class="flex-1 flex items-center justify-center p-6 text-center">
       <div v-if="structureLoading">问卷加载中…</div>
-      <div v-else-if="structureError">问卷加载失败，请稍后刷新重试。</div>
+      <div v-else-if="structureError">
+        问卷加载失败。
+        <button class="underline" @click="loadQuestionnaireStructure(true)">重试</button>
+      </div>
       <div v-else>暂无可填写的问题。</div>
     </div>
 
@@ -30,7 +33,7 @@
           v-for="group in visibleGroups"
           :key="group.id"
           class="h-full"
-          :class="[group.done ? 'bg-accent-color-600' : ' bg-subaccent']"
+          :class="[group.done ? 'bg-accent-color-600' : ' bg-accent-color-200']"
           :style="'width:' + 100 / visibleGroups.length + '%'"
         ></div>
       </div>
@@ -91,11 +94,7 @@
     </template>
   </div>
 
-  <QuestionnaireChange
-    v-model:open="open"
-    :questionnaire-id="questionnaireIdParam"
-    @change-question="changeQuestion"
-  />
+  <QuestionnaireChange v-model:open="open" :questionnaire-id="questionnaireIdParam" @change-question="changeQuestion" />
 
   <button
     v-if="screenSizes['lg'] && screenSizes['<2xl']"
@@ -114,10 +113,7 @@
         <div>可以通过页面顶部的下拉菜单快速切换问卷或问题。</div>
       </div>
       <div v-else>
-        <div>
-          感谢您完成了<strong>{{ questionnaireName }}</strong
-          >的填写！
-        </div>
+        <div>已保存本次问卷回答。开始投票前，请完成必填问卷，并至少完成一份选填问卷。</div>
         <div>您是希望休息一下，还是继续填写/修改其他问卷呢？</div>
         <div>提示：可以通过页面顶部的下拉菜单快速切换问卷或问题。</div>
       </div>
@@ -138,10 +134,12 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  buildAnswerStatePayload,
   firstCompleteQuestionnaireAll,
   getRuntime,
   isQuestionnaireAllDoneV2,
+  loadQuestionnaireStructure,
+  markPaperSubmitted,
+  preparePaperSubmission,
   questionnaires,
   setInput,
   structureError,
@@ -236,7 +234,11 @@ function drawerOpen(): void {
 
 const submitCompleteMessageBoxOpen = ref(false)
 
-const { mutate, loading: submiting, onDone, onError } = useMutation<{ submitPaperV2: boolean }>(gql`
+const {
+  mutate,
+  loading: submiting,
+  onError,
+} = useMutation<{ submitPaperV2: boolean }>(gql`
   mutation ($voteToken: String!, $answers: JSON!) {
     submitPaperV2(voteToken: $voteToken, answers: $answers)
   }
@@ -244,21 +246,24 @@ const { mutate, loading: submiting, onDone, onError } = useMutation<{ submitPape
 
 async function submitQuestionnire(): Promise<void> {
   if (submiting.value) return
-  const payload = buildAnswerStatePayload()
-  if (!payload) {
+  const token = voteToken.value
+  const confirmed = await popConfirmText('确认提交' + questionnaireName.value + '吗？（您之后还可以修改）')
+  if (!confirmed || submiting.value || !token || token !== voteToken.value) return
+  const submission = preparePaperSubmission()
+  if (!submission) {
     popMessageText('问卷尚未加载完成，请稍后再试')
     return
   }
-  if (await popConfirmText('确认提交' + questionnaireName.value + '吗？（您之后还可以修改）')) {
-    mutate({
-      voteToken: voteToken.value,
-      answers: payload,
-    })
+  // GraphQL 和网络错误由 onError 显示。
+  const result = await mutate({ voteToken: token, answers: submission.answers }).catch(() => undefined)
+  if (!result || token !== voteToken.value) return
+  if (result.data?.submitPaperV2 !== true) {
+    popMessageText('提交失败，请稍后再试')
+    return
   }
-}
-onDone(() => {
+  markPaperSubmitted(submission)
   submitCompleteMessageBoxOpen.value = true
-})
+}
 onError((error) => {
   if (error.graphQLErrors?.[0]?.extensions?.error_kind === 'REQUEST_TOO_FREQUENT') popMessageText('请求过于频繁！')
   else popMessageText('提交失败，原因：' + (error.graphQLErrors?.[0]?.extensions?.human_readable_message ?? '未知错误'))

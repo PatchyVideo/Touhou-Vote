@@ -17,7 +17,7 @@
         <div class="p-1 flex justify-between items-center md:text-base xl:text-xl 2xl:text-2xl">
           <div>{{ '角色组合(' + couplesValid.length + '/' + CPVOTENUM + ')' }}</div>
           <div
-            class="text-base text-accent-color-300 underline cursor-pointer transition transition-colors hover:text-accent-color-600"
+            class="text-base text-accent-color-600 underline cursor-pointer transition transition-colors hover:text-accent-color-800"
             @click="() => (noticeOpen = true)"
           >
             投票须知
@@ -91,7 +91,7 @@
             <label>本命CP：</label>
             <label v-for="(character, index) in computeCharactersValid(coupleHonmei.characters)" :key="character.id"
               >{{ character.name
-              }}<label v-if="coupleHonmei.seme === index" class="text-accent-color-300">(主动)</label>，</label
+              }}<label v-if="coupleHonmei.seme === index" class="text-accent-color-600">(主动)</label>，</label
             >
           </div>
         </div>
@@ -100,7 +100,7 @@
             <label>{{ '投票位' + (indexCouple + 1) + '：' }}</label>
             <label v-for="(character, indexCharacter) in computeCharactersValid(couple.characters)" :key="character.id">
               {{ character.name }}
-              <label v-if="couple.seme === indexCharacter" class="text-accent-color-300">(主动)</label>
+              <label v-if="couple.seme === indexCharacter" class="text-accent-color-600">(主动)</label>
               <label v-if="indexCharacter != computeCharactersValid(couple.characters).length - 1">，</label>
             </label>
           </div>
@@ -109,24 +109,22 @@
       </div>
       <button
         class="w-full py-2 flex items-center space-x-1 justify-center"
-        :class="{ buttonDisabled: loading }"
+        :class="{ buttonDisabled: submitting || loading }"
+        :disabled="submitting || loading"
         @click="vote()"
       >
-        <icon-uil-spinner-alt v-if="loading" class="animate-spin" /><label>{{
-          loading ? '投票中' : '确认投票！'
+        <icon-uil-spinner-alt v-if="submitting || loading" class="animate-spin" /><label>{{
+          submitting || loading ? '投票中' : '确认投票！'
         }}</label>
       </button>
     </div>
   </VoteMessageBox>
-
-  <!-- 提交成功后的引导：这时投票数据一定是完整的，导出不会走空数据分支 -->
-  <VoteSubmittedDialog v-model:open="submittedDialogOpen" department="CP部门">
-    <ExportCoupleVoteImage button-label="生成分享图" />
-  </VoteSubmittedDialog>
 </template>
 
 <script lang="ts" setup>
-import { computed, ref, watchEffect } from 'vue'
+import { registerVoteDraft } from '@/vote-card/lib/voteDraftBridge'
+import { resetCoupleDraftMemory } from './lib/voteData'
+import { computed, ref, watch, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
 import { handleQuestionnaireGateError } from '@/common/lib/voteGateError'
 import { CPVOTENUM, couples, updateVotecouple } from '@/vote-couple/lib/voteData'
@@ -134,8 +132,6 @@ import { coupleHonmei, couplesValid, couplesValidWithoutHonmei } from '@/vote-co
 import NavVote from '@/common/components/NavVote.vue'
 import CoupleCard from '@/vote-couple/components/CoupleCard.vue'
 import VoteMessageBox from '@/common/components/VoteMessageBox.vue'
-import VoteSubmittedDialog from '@/common/components/VoteSubmittedDialog.vue'
-import ExportCoupleVoteImage from '@/common/components/ExportCoupleVoteImage.vue'
 import type { Character } from '@/vote-character/lib/character'
 import { character0 } from '@/vote-character/lib/character'
 import { gql, useMutation, useQuery } from '@/graphql'
@@ -146,10 +142,8 @@ import { popMessageText } from '@/common/lib/popMessage'
 import { getDeviceId } from '@/common/lib/deviceId'
 import { readFillDuration, startFillTimer } from '@/common/lib/fillTimer'
 import { getClientEnv } from '@/common/lib/clientEnv'
-import {
-  characterVoteObjectsError,
-  loadCharacterVoteObjects,
-} from '@/common/lib/voteObjectsDataSource'
+import { useSingleFlightSubmit } from '@/common/lib/useSingleFlightSubmit'
+import { characterVoteObjectsError, loadCharacterVoteObjects } from '@/common/lib/voteObjectsDataSource'
 startFillTimer('cp')
 
 setSiteTitle('CP部门')
@@ -207,9 +201,7 @@ getSubmitCPVoteError((err) => {
   else popMessageText('获取投票信息失败！失败原因：' + err.message)
 })
 const pageDataError = computed(
-  () =>
-    getSubmitCPVoteFailed.value ||
-    (characterVoteObjectsSettled.value && characterVoteObjectsError.value !== null)
+  () => getSubmitCPVoteFailed.value || (characterVoteObjectsSettled.value && characterVoteObjectsError.value !== null)
 )
 const pageDataLoading = computed(
   () =>
@@ -217,6 +209,13 @@ const pageDataLoading = computed(
     (!characterVoteObjectsSettled.value || getSubmitCPVoteLoading.value || !existingVoteRestored.value)
 )
 const pageDataReady = computed(() => !pageDataError.value && !pageDataLoading.value)
+watch(
+  pageDataReady,
+  (ready) => {
+    if (ready) registerVoteDraft('cp', () => couples.value, resetCoupleDraftMemory)
+  },
+  { immediate: true }
+)
 
 function addCouple(): void {
   couples.value[couplesValid.value.length].valid = true
@@ -320,18 +319,19 @@ const CPSubmit = computed<schema.CpSubmit[]>(() =>
   })
 )
 const router = useRouter()
-
-const submittedDialogOpen = ref(false)
+const { submitting, run: runVoteSubmit } = useSingleFlightSubmit()
 async function vote(): Promise<void> {
-  mutate({
-    content: {
-      voteToken: voteToken.value,
-      cps: CPSubmit.value,
-      deviceId: getDeviceId(),
-      fillDurationMs: readFillDuration('cp'),
-      clientEnv: getClientEnv(),
-    },
-  })
+  await runVoteSubmit(() =>
+    mutate({
+      content: {
+        voteToken: voteToken.value,
+        cps: CPSubmit.value,
+        deviceId: getDeviceId(),
+        fillDurationMs: readFillDuration('cp'),
+        clientEnv: getClientEnv(),
+      },
+    })
+  )
 }
 const { mutate, loading, onDone, onError } = useMutation<Mutation>(
   gql`
@@ -340,12 +340,10 @@ const { mutate, loading, onDone, onError } = useMutation<Mutation>(
     }
   `
 )
-onDone(() => {
+onDone((result) => {
+  popMessageText('投票成功！')
   voteCoupleComplete.value = true
-  // 原来提交完直接跳走，确认框跟着卸载；现在停在本页，得自己收掉。
-  confirmBoxOpen.value = false
-  // 不再直接跳回首页：先问一句要不要生成分享图，用户选「回首页」时才跳。
-  submittedDialogOpen.value = true
+  router.push({ path: '/', query: { tab: 1, openList: 'vote', open: 1 } })
 })
 onError((error) => {
   if (handleQuestionnaireGateError(error, router)) return

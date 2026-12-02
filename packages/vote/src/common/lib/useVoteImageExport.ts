@@ -1,185 +1,292 @@
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { domToBlob } from 'modern-screenshot'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef } from 'vue'
+import html2canvas from 'html2canvas'
 import { popMessageText } from '@/common/lib/popMessage'
-
+import { palette } from '@/theme/colors'
+import { checkExportImage, mapExportResources } from './checkExportImage'
+import { preserveCoverImages } from './preserveCoverImages'
 type ElementRef = { value?: HTMLElement | null }
-
-type UseVoteImageExportOptions = {
+type Options = {
   cardRef: ElementRef
   fileName: string | (() => string)
   shareTitle: string
   width?: number
-  prepare?: () => Promise<void> | void
+  validate?: () => boolean
+  version?: () => unknown
+  prepare?: (isCurrent: () => boolean) => Promise<void> | void
+  /** The card page validates originals, fallbacks and QR in its prepare callback. */
+  resourcesPrepared?: boolean
 }
-
-const EXPORT_ABORT_ERROR = 'VOTE_IMAGE_EXPORT_ABORT'
-const EXPORT_TIMEOUT_ERROR = 'VOTE_IMAGE_EXPORT_TIMEOUT'
-
-// 素材加载的兜底时限：图片既不 load 也不 error（请求被挂住）时，
-// 没有这个上限就会永远卡在「正在生成图片…」，用户只能关掉弹窗。
-const IMAGE_LOAD_TIMEOUT_MS = 10_000
-
-const CARD_WIDTH_PX = 640
-
+export interface ImageResult {
+  version: unknown
+  blob: Blob
+  url: string
+  fileName: string
+  width: number
+  height: number
+  scale: number
+}
+let canvasQueue: Promise<unknown> = Promise.resolve()
+const DRAW_TIMEOUT = 30_000
+const TIMEOUT_MESSAGE = '图片生成超时请刷新页面重试'
 export function createVoteImageExportAbortError() {
-  return new Error(EXPORT_ABORT_ERROR)
+  return new Error('VOTE_IMAGE_EXPORT_ABORT')
 }
-
-function resolveFileName(fileName: string | (() => string)) {
-  return typeof fileName === 'function' ? fileName() : fileName
-}
-
-function clearObjectUrl(url: string) {
-  if (url) URL.revokeObjectURL(url)
-}
-
-/** 等浏览器实际画完一帧，确保离屏卡片的布局已经定下来再截图。 */
-function nextFrame() {
-  return new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-}
-
-/** 等到所有图片有结果（成功或失败都算），超过 IMAGE_LOAD_TIMEOUT_MS 则抛超时错误。 */
-async function waitForImages(element: HTMLElement) {
-  const pending = Array.from(element.querySelectorAll('img')).filter((img) => !img.complete)
-  if (!pending.length) return
-
-  let timer: ReturnType<typeof setTimeout> | undefined
+const resolveName = (name: Options['fileName']) => (typeof name === 'function' ? name() : name)
+async function inspectPng(blob: Blob, width: number, height: number) {
+  if (!blob.size) throw new Error('PNG 数据为空')
+  const url = URL.createObjectURL(blob)
+  const image = new Image()
   try {
-    await Promise.race([
-      Promise.all(
-        pending.map(
-          (img) =>
-            new Promise<void>((resolve) => {
-              // 用 addEventListener 而不是赋值 onload/onerror，避免覆盖调用方已挂的处理函数。
-              const settle = () => {
-                img.removeEventListener('load', settle)
-                img.removeEventListener('error', settle)
-                resolve()
-              }
-              img.addEventListener('load', settle)
-              img.addEventListener('error', settle)
-            })
-        )
-      ),
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error(EXPORT_TIMEOUT_ERROR)), IMAGE_LOAD_TIMEOUT_MS)
-      }),
-    ])
+    image.src = url
+    await image.decode()
+    if (image.naturalWidth !== width || image.naturalHeight !== height) throw new Error('PNG 尺寸不完整')
   } finally {
-    if (timer) clearTimeout(timer)
+    image.removeAttribute('src')
+    URL.revokeObjectURL(url)
   }
 }
-
-export function useVoteImageExport(options: UseVoteImageExportOptions) {
+export function useVoteImageExport(options: Options) {
   const exportDialogOpen = ref(false)
-  const generating = ref(false)
-  const previewImageUrl = ref('')
-  const imageBlob = ref<Blob | null>(null)
-
-  function clearPreviewImageUrl() {
-    clearObjectUrl(previewImageUrl.value)
-    previewImageUrl.value = ''
+  const status = ref<'idle' | 'generating' | 'ready' | 'error'>('idle')
+  const errorMessage = ref('')
+  const timedOut = ref(false)
+  const sharing = ref(false)
+  const result = shallowRef<ImageResult | null>(null)
+  let revision = 0
+  let disposed = false
+  let pending:
+    | { revision: number; version: unknown; prepare?: (isCurrent: () => boolean) => Promise<void> | void }
+    | undefined
+  let running = false
+  let activeRevision = -1
+  const permitted = () => !disposed && options.validate?.() !== false
+  const canSave = computed(
+    () => status.value === 'ready' && !!result.value && result.value.version === options.version?.() && permitted()
+  )
+  const canRetry = computed(() => !timedOut.value)
+  const generating = computed(() => status.value === 'generating')
+  const previewImageUrl = computed(() => result.value?.url || '')
+  const reducedResolution = computed(() => !!result.value && result.value.scale < 2)
+  function invalidate() {
+    revision++
+    pending = undefined
+    if (result.value) URL.revokeObjectURL(result.value.url)
+    result.value = null
+    // A timed-out page is latched until reload, including edits and department changes.
+    status.value = timedOut.value ? 'error' : 'idle'
+    if (!timedOut.value) errorMessage.value = ''
   }
-
-  const canShare = computed(() => {
-    if (!imageBlob.value || typeof navigator === 'undefined' || typeof navigator.share !== 'function') return false
-    const file = new File([imageBlob.value], resolveFileName(options.fileName), { type: 'image/png' })
-    if (typeof navigator.canShare === 'function') {
-      return navigator.canShare({ files: [file] })
-    }
-    return true
-  })
-
-  watch(exportDialogOpen, (isOpen) => {
-    if (!isOpen) {
-      clearPreviewImageUrl()
-      imageBlob.value = null
-    }
-  })
-
-  onBeforeUnmount(() => {
-    clearPreviewImageUrl()
-  })
-
-  async function generatePreview() {
-    if (!options.cardRef.value) throw new Error('导图节点不存在')
-    await waitForImages(options.cardRef.value)
-    await nextTick()
-    await nextFrame()
-
-    // modern-screenshot 走 SVG foreignObject，由浏览器真正做一遍 CSS 布局，
-    // 所以 object-fit / clip-path / 渐变这些都能正确落到图上（html2canvas 自己实现布局，做不到）。
-    // 代价是远程图片要被 fetch 成 data URL，同样受 CORS 约束 —— 见 exportAssetUrl.ts 的同源代理。
-    const blob = await domToBlob(options.cardRef.value, {
-      scale: 2,
-      backgroundColor: '#ffffff',
-      width: options.width ?? CARD_WIDTH_PX,
-      type: 'image/png',
-      timeout: IMAGE_LOAD_TIMEOUT_MS,
-    })
-
-    imageBlob.value = blob
-    clearPreviewImageUrl()
-    previewImageUrl.value = URL.createObjectURL(blob)
+  function markGenerating() {
+    if (permitted() && !timedOut.value) status.value = 'generating'
   }
-
-  async function openExport() {
-    exportDialogOpen.value = true
-    generating.value = true
-    clearPreviewImageUrl()
-    imageBlob.value = null
-
-    try {
-      await options.prepare?.()
-      await nextTick()
-      await generatePreview()
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : ''
-      if (reason === EXPORT_ABORT_ERROR || reason === EXPORT_TIMEOUT_ERROR) {
-        // 中止和超时都不留半成品弹窗：直接关闭，让用户重来一次。
-        exportDialogOpen.value = false
-        clearPreviewImageUrl()
-        imageBlob.value = null
-        if (reason === EXPORT_TIMEOUT_ERROR) popMessageText('图片素材加载超时，请稍后重试')
-        return
+  function timeout() {
+    if (disposed) return
+    timedOut.value = true
+    pending = undefined
+    if (result.value) URL.revokeObjectURL(result.value.url)
+    result.value = null
+    errorMessage.value = TIMEOUT_MESSAGE
+    status.value = 'error'
+  }
+  async function drain() {
+    if (running) return
+    running = true
+    while (pending && !disposed && !timedOut.value) {
+      const task = pending
+      activeRevision = task.revision
+      pending = undefined
+      const valid = () =>
+        !timedOut.value && task.revision === revision && task.version === options.version?.() && permitted()
+      const operation = async () => {
+        if (!valid()) return
+        await task.prepare?.(valid)
+        await nextTick()
+        if (!valid()) return
+        const element = options.cardRef.value
+        if (!element) throw new Error('导图节点不存在')
+        if (!options.resourcesPrepared) {
+          await mapExportResources(Array.from(element.querySelectorAll('img')), (image) => checkExportImage(image.src))
+        }
+        if (!valid()) return
+        const cssWidth = options.width ?? 640
+        const cssHeight = element.scrollHeight
+        let lastError: unknown = new Error('图片尺寸超出浏览器保护范围，请换设备重试')
+        for (const scale of [2, 1, 0.5]) {
+          if (!valid()) return
+          const width = Math.floor(cssWidth * scale),
+            height = Math.floor(cssHeight * scale)
+          if (!width || !height || width > 16384 || height > 16384 || width * height > 16_000_000) continue
+          const ownedCanvas = document.createElement('canvas')
+          ownedCanvas.width = width
+          ownedCanvas.height = height
+          let canvas: HTMLCanvasElement | undefined
+          const cloneFrames = new Set<Element>()
+          let expired = false
+          const started = performance.now()
+          const expire = () => {
+            expired = true
+            timeout()
+          }
+          const timer = setTimeout(expire, DRAW_TIMEOUT)
+          try {
+            // Await the physical operation even after the UI deadline: never free the queue early.
+            const existingFrames = new Set(Array.from(document.querySelectorAll('.html2canvas-container')))
+            const rendering = html2canvas(element, {
+              canvas: ownedCanvas,
+              onclone: (clonedDocument, clonedElement) => {
+                preserveCoverImages(clonedElement)
+                const frame = clonedDocument.defaultView?.frameElement
+                if (frame) cloneFrames.add(frame)
+              },
+              scale,
+              useCORS: true,
+              backgroundColor: palette.surface,
+              logging: false,
+              width: cssWidth,
+              height: cssHeight,
+              windowWidth: Math.max(document.documentElement.clientWidth, cssWidth),
+              windowHeight: Math.max(document.documentElement.clientHeight, cssHeight),
+            })
+            // 1.4.1 creates the clone iframe synchronously, before awaiting its load.
+            // Capture it even if clone loading rejects before onclone is invoked.
+            for (const frame of Array.from(document.querySelectorAll('.html2canvas-container'))) {
+              if (!existingFrames.has(frame)) cloneFrames.add(frame)
+            }
+            canvas = await rendering
+            if (performance.now() - started >= DRAW_TIMEOUT) expire()
+            if (expired || !valid()) return
+            if (canvas.width !== width || canvas.height !== height) throw new Error('Canvas 尺寸不完整')
+            const blob = await new Promise<Blob>((resolve, reject) =>
+              canvas!.toBlob((value) => (value ? resolve(value) : reject(new Error('生成图片数据失败'))), 'image/png')
+            )
+            await inspectPng(blob, width, height)
+            if (performance.now() - started >= DRAW_TIMEOUT) expire()
+            if (expired || !valid()) return
+            result.value = {
+              version: task.version,
+              blob,
+              url: URL.createObjectURL(blob),
+              fileName: resolveName(options.fileName),
+              width,
+              height,
+              scale,
+            }
+            status.value = 'ready'
+            return
+          } catch (error) {
+            if (performance.now() - started >= DRAW_TIMEOUT) expire()
+            if (expired || !valid()) return
+            lastError = error
+          } finally {
+            clearTimeout(timer)
+            if (canvas) canvas.width = canvas.height = 0
+            ownedCanvas.width = ownedCanvas.height = 0
+            for (const frame of cloneFrames) frame.remove()
+          }
+        }
+        throw lastError
       }
-      console.error('生成图片失败:', error)
-      popMessageText('生成预览失败')
-    } finally {
-      generating.value = false
+      const work = canvasQueue.then(operation)
+      canvasQueue = work.catch(() => undefined)
+      try {
+        await work
+      } catch (error) {
+        if (valid()) {
+          console.error('生成图片失败:', error)
+          status.value = 'error'
+          errorMessage.value = '生成图片失败，请点击重试或刷新页面'
+        }
+      }
     }
+    running = false
   }
-
+  function ensureReady(prepare = options.prepare) {
+    if (!permitted() || timedOut.value || canSave.value) return
+    if (pending?.revision === revision || (running && activeRevision === revision && !pending)) return
+    pending = { revision, version: options.version?.(), prepare }
+    status.value = 'generating'
+    errorMessage.value = ''
+    void drain()
+  }
+  function closePreview() {
+    exportDialogOpen.value = false
+  }
+  function openExport() {
+    if (!permitted()) return
+    exportDialogOpen.value = true
+    ensureReady()
+  }
   function downloadImage() {
-    if (!previewImageUrl.value) return
+    if (!canSave.value || !result.value || !permitted() || result.value.version !== options.version?.()) return
     const link = document.createElement('a')
-    link.href = previewImageUrl.value
-    link.download = resolveFileName(options.fileName)
+    link.href = result.value.url
+    link.download = result.value.fileName
     link.click()
   }
-
-  async function shareImage() {
-    if (!imageBlob.value) return
-    const file = new File([imageBlob.value], resolveFileName(options.fileName), { type: 'image/png' })
-    if (typeof navigator.canShare === 'function' && !navigator.canShare({ files: [file] })) {
-      popMessageText('当前浏览器不支持分享该图片文件')
-      return
-    }
+  const shareFile = computed(() =>
+    result.value ? new File([result.value.blob], result.value.fileName, { type: 'image/png' }) : null
+  )
+  const canShare = computed(() => {
+    if (
+      !canSave.value ||
+      !shareFile.value ||
+      typeof navigator === 'undefined' ||
+      typeof navigator.share !== 'function' ||
+      typeof navigator.canShare !== 'function'
+    )
+      return false
     try {
-      await navigator.share({
-        files: [file],
-        title: options.shareTitle,
-      })
-    } catch {}
+      return navigator.canShare({ files: [shareFile.value] }) === true
+    } catch {
+      return false
+    }
+  })
+  async function shareImage() {
+    if (
+      !canSave.value ||
+      !canShare.value ||
+      !shareFile.value ||
+      sharing.value ||
+      !permitted() ||
+      result.value?.version !== options.version?.()
+    )
+      return
+    const sharedResult = result.value
+    sharing.value = true
+    try {
+      // No preceding await: keep this call inside the click's user activation.
+      await navigator.share({ files: [shareFile.value], title: options.shareTitle })
+    } catch (error) {
+      if (result.value === sharedResult && canSave.value && (error as { name?: string })?.name !== 'AbortError')
+        popMessageText('分享失败，可保存图片后分享')
+    } finally {
+      sharing.value = false
+    }
   }
-
+  onBeforeUnmount(() => {
+    disposed = true
+    invalidate()
+    closePreview()
+  })
   return {
-    canShare,
-    downloadImage,
-    exportDialogOpen,
+    status,
+    result,
+    errorMessage,
+    timedOut,
+    canRetry,
+    reducedResolution,
+    sharing,
+    canSave,
     generating,
-    openExport,
     previewImageUrl,
+    exportDialogOpen,
+    invalidate,
+    ensureReady,
+    markGenerating,
+    closePreview,
+    openExport,
+    downloadImage,
+    canShare,
     shareImage,
   }
 }

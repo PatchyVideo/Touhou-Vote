@@ -1,4 +1,5 @@
 // @ts-check
+import { mkdirSync } from 'fs'
 import { resolve } from 'path'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
@@ -18,7 +19,7 @@ const list = ['dts']
 for (const dir of list) {
   try {
     // 使用同步方法确保目录存在
-    require('fs').mkdirSync(resolve(__dirname, `./src/${dir}/__generated__`), { recursive: true })
+    mkdirSync(resolve(__dirname, `./src/${dir}/__generated__`), { recursive: true })
   } catch (e) {
     // 忽略目录已存在的错误
   }
@@ -56,11 +57,13 @@ export default defineConfig(({ command }) => {
       }),
       icons(),
       // 仅在构建时启用分析
-      command === 'build' ? visualizer({
-        filename: 'dist/stats.html',
-        gzipSize: true,
-        brotliSize: true,
-      }) : undefined,
+      command === 'build'
+        ? visualizer({
+            filename: 'dist/stats.html',
+            gzipSize: true,
+            brotliSize: true,
+          })
+        : undefined,
     ].filter(Boolean),
 
     server: {
@@ -100,28 +103,28 @@ export default defineConfig(({ command }) => {
           secure: false,
           rewrite: (path: string) => path.replace(/^\/v12-be/, ''),
         },
-        
+
         // 重点：解决东方云盘图片跨域的代理
         '/th-assets': {
           target: 'https://asset.lilywhite.cc',
           changeOrigin: true,
           secure: false, // 如果目标站是自签名证书或有SSL问题，设为 false
           rewrite: (path: string) => path.replace(/^\/th-assets/, ''),
-          
+
           // 核心配置：修改响应头
           configure: (proxy) => {
             proxy.on('proxyRes', (proxyRes) => {
               // 1. 强行添加 CORS 允许头
-              proxyRes.headers['Access-Control-Allow-Origin'] = '*';
-              proxyRes.headers['Access-Control-Allow-Methods'] = 'GET, OPTIONS';
-              proxyRes.headers['Access-Control-Allow-Headers'] = 'X-Requested-With, content-type, Authorization';
-              
+              proxyRes.headers['Access-Control-Allow-Origin'] = '*'
+              proxyRes.headers['Access-Control-Allow-Methods'] = 'GET, OPTIONS'
+              proxyRes.headers['Access-Control-Allow-Headers'] = 'X-Requested-With, content-type, Authorization'
+
               // 2. 优化图片缓存控制（可选）
               if (proxyRes.headers['content-type']?.includes('image')) {
-                proxyRes.headers['cache-control'] = 'public, max-age=31536000';
+                proxyRes.headers['cache-control'] = 'public, max-age=31536000'
               }
-            });
-          }
+            })
+          },
         },
         // 解决 thwiki 图片跨域的代理
         '/thwiki-assets': {
@@ -131,15 +134,15 @@ export default defineConfig(({ command }) => {
           rewrite: (path: string) => path.replace(/^\/thwiki-assets/, ''),
           configure: (proxy) => {
             proxy.on('proxyRes', (proxyRes) => {
-              proxyRes.headers['Access-Control-Allow-Origin'] = '*';
-              proxyRes.headers['Access-Control-Allow-Methods'] = 'GET, OPTIONS';
-              proxyRes.headers['Access-Control-Allow-Headers'] = 'X-Requested-With, content-type, Authorization';
+              proxyRes.headers['Access-Control-Allow-Origin'] = '*'
+              proxyRes.headers['Access-Control-Allow-Methods'] = 'GET, OPTIONS'
+              proxyRes.headers['Access-Control-Allow-Headers'] = 'X-Requested-With, content-type, Authorization'
 
               if (proxyRes.headers['content-type']?.includes('image')) {
-                proxyRes.headers['cache-control'] = 'public, max-age=31536000';
+                proxyRes.headers['cache-control'] = 'public, max-age=31536000'
               }
-            });
-          }
+            })
+          },
         },
       },
     },

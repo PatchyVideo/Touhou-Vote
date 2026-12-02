@@ -1,5 +1,6 @@
 <template>
-  <div class="mx-1 my-3">
+  <ResultNotComputed v-if="resultNotComputed" />
+  <div v-else class="mx-1 my-3">
     <!-- Overview -->
     <div
       class="mb-0 md:m-5 p-3 space-y-3 bg-white bg-opacity-80 rounded-t md:bg-opacity-0 md:rounded md:flex md:justify-between md:items-center"
@@ -46,7 +47,7 @@
       <div class="text-2xl py-0.5 border-b border-accent-600">投票演进</div>
       <div class="py-1 bg-white bg-opacity-80 rounded-b md:bg-opacity-0 text-sm italic text-gray-700">
         * 该图表表示投票进程的票数变化情况。<br />
-        * 投票日期：{{ startTimeString + ' ~ ' + deadlineString }}。<br />
+        * {{ dateRangeText }}<br />
         * 通过拖动底部和右侧的滑柄或在图表上缩放（鼠标或手指）可以筛选数据范围，也可以点击顶部的图例开关某个数据的显示。
       </div>
       <GraphEvolution :x-axis="GraphTimeRange" :data="trend" class="max-w-4xl pt-3 mx-auto" />
@@ -64,6 +65,8 @@
   </div>
 </template>
 <script lang="ts" setup>
+import { useResultError } from '@/composables/resultError'
+import ResultNotComputed from '@/components/ResultNotComputed.vue'
 import { voteStart, voteYear } from '@/lib/voteYear'
 import { useRoute } from 'vue-router'
 import { gql, useQuery } from '@/composables/graphql'
@@ -72,10 +75,13 @@ import { getAdditionalConstraintString } from '@/lib/decodeAdditionalConstraint'
 import NProgress from 'nprogress'
 import Questionnaire from '@/components/Questionnaire.vue'
 import type { GraphDataLine } from '@/lib/Graph'
-import { GraphTimeRange, getAddedTrendData, getTrendData } from '@/lib/Graph'
-import { deadlineString, startTimeString } from '@touhou-vote/shared/data/time'
+import { useResultTimeline } from '@/lib/Graph'
+
+const { resultNotComputed, handleResultError } = useResultError()
 
 setSiteTitle('调查问卷结果')
+
+const { GraphTimeRange, dateRangeText, setResultTimeline, getTrendData, getAddedTrendData } = useResultTimeline()
 
 const route = useRoute()
 
@@ -111,6 +117,9 @@ watch(additionalConstraint, () => {
       if (!fetchMoreResult) return previousQueryResult
       return fetchMoreResult
     },
+  })?.catch((error) => {
+    loading.value = false
+    handleResultError(error)
   })
 })
 
@@ -123,6 +132,12 @@ const { result, loading, onError, fetchMore } = useQuery<Query>(
         numMusic
         numCp
         numDoujin
+      }
+      queryResultTimeline(voteYear: $voteYear) {
+        voteStart
+        voteEnd
+        statisticsEnd
+        generatedAt
       }
       queryQuestionnaireTrend(voteStart: $voteStart, voteYear: $voteYear, questionIds: $questionIds, query: $query) {
         trend {
@@ -160,6 +175,7 @@ watchEffect(() => {
 })
 watchEffect(() => {
   if (result.value) {
+    setResultTimeline(result.value.queryResultTimeline)
     if (result.value.queryGlobalStats) {
       numVote.value = result.value.queryGlobalStats.numVote
       numChar.value = result.value.queryGlobalStats.numChar
@@ -171,16 +187,13 @@ watchEffect(() => {
     if (result.value.queryQuestionnaireTrend) {
       trend.value = []
       trend.value.push(
-        getTrendData('总票数', result.value.queryQuestionnaireTrend[0].trend),
-        getAddedTrendData('新增票数', result.value.queryQuestionnaireTrend[0].trend)
+        getTrendData('总票数', result.value.queryQuestionnaireTrend[0]?.trend ?? []),
+        getAddedTrendData('新增票数', result.value.queryQuestionnaireTrend[0]?.trend ?? [])
       )
     }
   }
 })
-onError((err) => {
-  alert(err.message)
-  console.log('获取信息失败！')
-})
+onError(handleResultError)
 
 const search = ref(false)
 function openSearch() {

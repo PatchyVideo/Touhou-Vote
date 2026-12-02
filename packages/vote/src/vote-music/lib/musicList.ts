@@ -1,10 +1,9 @@
 import { computed, ref } from 'vue'
-import { CachedSearcher, SearchLogicContain } from 'pinin'
 import { music0 } from '@/vote-music/lib/music'
 import { musicHonmei, musics } from '@/vote-music/lib/voteData'
 import { albumSelected, filterForKind } from '@/vote-music/lib/albumList'
-import { pinin } from '@/common/lib/pinin'
-import type { Music } from '@touhou-vote/shared/data/music'
+import { useCandidateSearch } from '@/common/lib/useCandidateSearch'
+import type { Music } from '@touhou-vote/shared/model/music'
 import { musicListFromBackend } from '@/common/lib/voteObjectsDataSource'
 
 export const musicList = musicListFromBackend
@@ -41,17 +40,14 @@ export const orderOptions = [
 export const order = ref(orderOptions[0])
 export const keyword = ref('')
 
-const searcher = computed(() => {
-  const s = new CachedSearcher<Music>(SearchLogicContain, pinin)
-  for (const music of musicListLeft.value) {
-    s.put(music.name.toLowerCase(), music)
-    s.put(music.album.toLowerCase(), music)
-  }
-  return s
-})
+const candidateSearch = useCandidateSearch('music', keyword)
+export const musicSearchLoading = candidateSearch.loading
+export const musicSearchError = candidateSearch.error
 
 export const musicListLeftWithFilter = computed<Music[]>(() => {
-  const res = keyword.value ? [...new Set(searcher.value.search(keyword.value.toLowerCase()))] : musicListLeft.value
+  const res = keyword.value.trim()
+    ? musicListLeft.value.filter((item) => candidateSearch.matchedIds.value.has(item.id))
+    : [...musicListLeft.value]
 
   if (order.value.name === orderOptions[0].name) {
     res.sort((a, b) => a.date - b.date)

@@ -1,40 +1,40 @@
 /**
  * 测试环境辅助工具
- * 
+ *
  * 注意：仅用于开发和测试环境，生产环境不要使用
- * 
+ *
  * 使用方式：
  * 1. 在浏览器控制台中调用 setupTestUser()
  * 2. 或者直接访问 /test 页面使用测试工具
- * 
+ *
  * 新增功能：
  * - 支持设置数据源模式（localStorage / GraphQL / auto）
  * - 通过 setDataSourceMode() 控制数据获取方式
  */
 
 import {
-  voteToken,
+  createDefaultVoter,
+  deleteUserData,
+  disableDevMode,
+  enableDevMode,
   isLogin,
   setUserDataToLocalStorage,
   user,
-  createDefaultVoter,
-  deleteUserData,
-  enableDevMode,
-  disableDevMode,
+  voteToken,
 } from '@/home/lib/user'
 import { reloadWithBootstrap } from '@/main/lib/appBootstrap'
 import type { Voter } from '@/graphql/__generated__/graphql'
 import { voteYear } from '@/common/lib/voteYear'
-import { characters, CHARACTERVOTENUM } from '@/vote-character/lib/voteData'
+import { CHARACTERVOTENUM, characters } from '@/vote-character/lib/voteData'
 import { characterList } from '@/vote-character/lib/characterList'
 import { Character } from '@/vote-character/lib/character'
-import { couples, CPVOTENUM } from '@/vote-couple/lib/voteData'
+import { CPVOTENUM, couples } from '@/vote-couple/lib/voteData'
 import { Couple } from '@/vote-couple/lib/couple'
-import { musics, MUSICVOTENUM } from '@/vote-music/lib/voteData'
+import { MUSICVOTENUM, musics } from '@/vote-music/lib/voteData'
 import { Music } from '@/vote-music/lib/music'
 import { musicList } from '@/vote-music/lib/musicList'
 import { loadVoteObjects, voteObjectsError } from '@/common/lib/voteObjectsDataSource'
-import { setDataSourceMode, getDataSourceMode, type DataSourceMode } from './voteDataSource'
+import { type DataSourceMode, getDataSourceMode, setDataSourceMode } from './voteDataSource'
 
 const TEST_LOGIN_SNAPSHOT_KEY = 'thvote_test_login_snapshot'
 
@@ -60,9 +60,7 @@ function findByName<T extends { name: string; origname?: string }>(
   keyword: string,
   what: string
 ): T | undefined {
-  const hit =
-    list.find((item) => item.name.includes(keyword)) ??
-    list.find((item) => item.origname?.includes(keyword))
+  const hit = list.find((item) => item.name.includes(keyword)) ?? list.find((item) => item.origname?.includes(keyword))
   if (!hit) console.warn(`⚠️ 候选表里没有${what}「${keyword}」，这一票会被跳过`)
   return hit
 }
@@ -175,10 +173,10 @@ export function clearSavedLoginTokens(): void {
  */
 export function setupTestUser() {
   console.log('🔧 设置测试用户...')
-  
+
   // 启用开发模式以绕过后端验证
   enableDevMode()
-  
+
   // 模拟用户数据
   const testUser = {
     ...createDefaultVoter(),
@@ -187,24 +185,24 @@ export function setupTestUser() {
     email: 'test@example.com',
     createdAt: new Date('2024-01-01'),
   }
-  
+
   // 模拟 token（在开发模式下不需要后端验证）
   const testVoteToken = 'test_token_' + Date.now()
   const testSessionToken = 'test_session_' + Date.now()
-  
+
   // 保存到 localStorage
   user.value = testUser
   setUserDataToLocalStorage(testUser, testVoteToken, testSessionToken)
-  
+
   console.log('✅ 测试用户设置成功')
   console.log('用户名:', testUser.username)
   console.log('Token:', testVoteToken)
   console.log('登录状态:', isLogin.value ? '已登录' : '未登录')
-  
+
   return {
     user: testUser,
     voteToken: testVoteToken,
-    isLogin: isLogin.value
+    isLogin: isLogin.value,
   }
 }
 
@@ -253,16 +251,16 @@ export async function setupTestCharacterVotes(honmeiName?: string, otherNames: s
  */
 export async function setupQuickTestVotes() {
   console.log('🔧 设置快速角色测试数据...')
-  
+
   // 模拟登录
   setupTestUser()
-  
+
   // 设置角色投票（博丽灵梦 + 常见角色）
   await setupTestCharacterVotes(
     '博丽灵梦', // 本命
     ['雾雨魔理沙', '琪露诺', '十六夜咲夜', '蕾米莉亚', '芙兰朵露', '帕秋莉', '爱丽丝'] // 其他7个
   )
-  
+
   console.log('✅ 快速角色测试数据设置完成！')
   console.log('💡 现在可以在首页点击头像，使用"导出角色投票为图片"功能了')
 }
@@ -310,16 +308,16 @@ export async function setupTestMusicVotes(honmeiName?: string, otherNames: strin
  */
 export async function setupAllTestVotes() {
   console.log('🔧 设置完整测试数据（角色 + CP + 音乐）...')
-  
+
   // 模拟登录
   setupTestUser()
-  
+
   // 设置角色投票（博丽灵梦 + 常见角色）
   await setupTestCharacterVotes(
     '博丽灵梦', // 本命
     ['雾雨魔理沙', '琪露诺', '十六夜咲夜', '蕾米莉亚', '芙兰朵露', '帕秋莉', '爱丽丝'] // 其他7个
   )
-  
+
   // 设置CP投票
   await setupTestCoupleVotes(
     // 本命CP
@@ -327,35 +325,32 @@ export async function setupAllTestVotes() {
       {
         names: ['博丽灵梦', '雾雨魔理沙'],
         active: '博丽灵梦',
-        reason: '最经典的组合！永远支持红白组！'
-      }
+        reason: '最经典的组合！永远支持红白组！',
+      },
     ],
     // 其他CP
     [
       {
-        names: ['琪露诺', '大妖精','八云紫'],
+        names: ['琪露诺', '大妖精', '八云紫'],
         active: '琪露诺',
-        reason: '最强⑨和她的仆从'
+        reason: '最强⑨和她的仆从',
       },
       {
         names: ['十六夜咲夜', '蕾米莉亚'],
         active: '十六夜咲夜',
-        reason: '红魔馆的日常'
+        reason: '红魔馆的日常',
       },
       {
         names: ['西行寺幽幽子', '魂魄妖梦'],
         active: '西行寺幽幽子',
-        reason: '主仆关系'
-      }
+        reason: '主仆关系',
+      },
     ]
   )
 
   // 设置音乐投票
-  await setupTestMusicVotes(
-    '幽雅地绽放吧，墨染的樱花',
-    ['U.N.OWEN就是她吗？', '上海红茶馆', '献给已逝公主的七重奏']
-  )
-  
+  await setupTestMusicVotes('幽雅地绽放吧，墨染的樱花', ['U.N.OWEN就是她吗？', '上海红茶馆', '献给已逝公主的七重奏'])
+
   console.log('✅ 完整测试数据设置完成！')
   console.log('💡 现在可以在首页点击头像，使用"导出角色/CP/音乐投票为图片"功能了')
 }
@@ -366,14 +361,14 @@ export async function setupAllTestVotes() {
 export async function getAvailableCharacters() {
   await ensureVoteObjects()
   const commonCharacters = characterList.value
-    .filter(c => c.name.includes('灵梦') || c.name.includes('魔理沙') || c.name.includes('琪露诺'))
+    .filter((c) => c.name.includes('灵梦') || c.name.includes('魔理沙') || c.name.includes('琪露诺'))
     .slice(0, 20)
-  
+
   console.log('📋 可用角色列表（前20个）:')
   commonCharacters.forEach((char, index) => {
     console.log(`${index + 1}. ${char.name} (ID: ${char.id})`)
   })
-  
+
   return commonCharacters
 }
 
@@ -382,11 +377,11 @@ export async function getAvailableCharacters() {
  */
 export function clearTestUserData() {
   console.log('🧹 清理测试数据...')
-  
+
   // 禁用开发模式
   disableDevMode()
   clearSavedLoginTokens()
-  
+
   localStorage.removeItem('user')
   localStorage.removeItem('voteToken')
   localStorage.removeItem('sessionToken')
@@ -402,7 +397,7 @@ export function clearTestUserData() {
   // 重置状态
   user.value = createDefaultVoter()
   voteToken.value = ''
-  
+
   // 刷新页面
   location.reload()
 }
@@ -421,7 +416,7 @@ export async function setupTestCoupleVotes(
 
   // 清空现有CP数据
   couples.value = new Array(CPVOTENUM).fill(null).map(() => new Couple())
-  
+
   const setupCouple = (
     coupleConfig: { names: string[]; active?: string; reason?: string },
     index: number,
@@ -430,7 +425,7 @@ export async function setupTestCoupleVotes(
     const newCouple = new Couple()
     newCouple.honmei = isHonmei
     newCouple.reason = coupleConfig.reason || ''
-    
+
     // 设置角色
     coupleConfig.names.forEach((name, charIndex) => {
       if (charIndex >= 3) return // 最多3个角色
@@ -440,7 +435,7 @@ export async function setupTestCoupleVotes(
         console.log(`  ${isHonmei ? '本命' : '其他'}CP[${index}] 角色${charIndex}: ${char.name}`)
       }
     })
-    
+
     // 设置主动方
     if (coupleConfig.active) {
       const activeIndex = newCouple.characters.findIndex(
@@ -453,31 +448,31 @@ export async function setupTestCoupleVotes(
         console.warn(`⚠️ CP[${index}] 的主动方「${coupleConfig.active}」不在这组角色里，按未指定处理`)
       }
     }
-    
+
     newCouple.valid = true
     return newCouple
   }
-  
+
   // 设置本命CP（第一个）
   if (honmeiCouples.length > 0) {
     const honmeiCouple = setupCouple(honmeiCouples[0], 0, true)
     couples.value[0] = honmeiCouple
-    console.log(`✅ 设置本命CP: ${honmeiCouple.characters.map(c => c?.name).join(' × ')}`)
+    console.log(`✅ 设置本命CP: ${honmeiCouple.characters.map((c) => c?.name).join(' × ')}`)
   }
-  
+
   // 设置其他CP
   let otherIndex = honmeiCouples.length > 0 ? 1 : 0
   otherCouples.forEach((config) => {
     if (otherIndex >= CPVOTENUM) return
     const couple = setupCouple(config, otherIndex, false)
     couples.value[otherIndex] = couple
-    console.log(`✅ 设置其他CP[${otherIndex}]: ${couple.characters.map(c => c?.name).join(' × ')}`)
+    console.log(`✅ 设置其他CP[${otherIndex}]: ${couple.characters.map((c) => c?.name).join(' × ')}`)
     otherIndex++
   })
-  
+
   // 保存到 localStorage
   localStorage.setItem('couples', JSON.stringify(couples.value))
-  
+
   console.log('✅ CP投票数据设置完成')
 }
 
@@ -486,10 +481,10 @@ export async function setupTestCoupleVotes(
  */
 export async function setupQuickTestCoupleVotes() {
   console.log('🔧 设置快速CP测试数据...')
-  
+
   // 模拟登录
   setupTestUser()
-  
+
   // 设置CP投票
   await setupTestCoupleVotes(
     // 本命CP
@@ -497,29 +492,29 @@ export async function setupQuickTestCoupleVotes() {
       {
         names: ['博丽灵梦', '雾雨魔理沙'],
         active: '博丽灵梦',
-        reason: '最经典的组合！永远支持红白组！'
-      }
+        reason: '最经典的组合！永远支持红白组！',
+      },
     ],
     // 其他CP
     [
       {
         names: ['琪露诺', '大妖精'],
         active: '琪露诺',
-        reason: '最强⑨和她的仆从'
+        reason: '最强⑨和她的仆从',
       },
       {
         names: ['十六夜咲夜', '蕾米莉亚'],
         active: '十六夜咲夜',
-        reason: '红魔馆的日常'
+        reason: '红魔馆的日常',
       },
       {
         names: ['西行寺幽幽子', '魂魄妖梦'],
         active: '西行寺幽幽子',
-        reason: '主仆关系'
-      }
+        reason: '主仆关系',
+      },
     ]
   )
-  
+
   console.log('✅ 快速CP测试数据设置完成！')
   console.log('💡 现在可以在CP投票页面，使用"导出CP投票为图片"功能了')
 }
@@ -534,10 +529,7 @@ export async function setupQuickTestMusicVotes() {
   setupTestUser()
 
   // 设置音乐投票
-  await setupTestMusicVotes(
-    '幽雅地绽放吧，墨染的樱花',
-    ['U.N.OWEN就是她吗？', '上海红茶馆', '献给已逝公主的七重奏']
-  )
+  await setupTestMusicVotes('幽雅地绽放吧，墨染的樱花', ['U.N.OWEN就是她吗？', '上海红茶馆', '献给已逝公主的七重奏'])
 
   console.log('✅ 快速音乐测试数据设置完成！')
   console.log('💡 现在可以在音乐投票页面，使用"导出音乐投票为图片"功能了')
@@ -549,7 +541,7 @@ export async function setupQuickTestMusicVotes() {
 export async function getAvailableMusics() {
   await ensureVoteObjects()
   const commonMusics = musicList.value
-    .filter(m => m.name.includes('红魔') || m.name.includes('樱花') || m.name.includes('月'))
+    .filter((m) => m.name.includes('红魔') || m.name.includes('樱花') || m.name.includes('月'))
     .slice(0, 20)
 
   console.log('📋 可用音乐列表（前20个）:')
@@ -572,14 +564,14 @@ export function getAvailableCoupleExamples() {
     { names: ['八云紫', '八云蓝'], desc: '八云组' },
     { names: ['蓬莱山辉夜', '藤原妹红'], desc: '竹取组' },
     { names: ['东风谷早苗', '八坂神奈子'], desc: '守矢组' },
-    { names: ['古明地恋', '古明地觉'], desc: '古明地组' }
+    { names: ['古明地恋', '古明地觉'], desc: '古明地组' },
   ]
-  
+
   console.log('📋 可用CP组合示例:')
   examples.forEach((cp, index) => {
     console.log(`${index + 1}. ${cp.names.join(' × ')} - ${cp.desc}`)
   })
-  
+
   return examples
 }
 
@@ -592,21 +584,30 @@ export function checkTestStatus() {
   console.log('Token:', voteToken.value || '(空)')
   console.log('用户名:', user.value.username || '(未设置)')
   console.log('数据源模式:', getDataSourceMode())
-  
+
   const savedCharacters = JSON.parse(localStorage.getItem('characters') || '[]')
   const validCharacters = savedCharacters.filter((c: any) => c.id !== '0')
   console.log('角色投票数量:', validCharacters.length)
   if (validCharacters.length > 0) {
-    console.log('已投票角色:', validCharacters.map((c: any) => c.name))
+    console.log(
+      '已投票角色:',
+      validCharacters.map((c: any) => c.name)
+    )
   }
-  
+
   const savedCouples = JSON.parse(localStorage.getItem('couples') || '[]')
   const validCouples = savedCouples.filter((c: any) => c.valid)
   console.log('CP投票数量:', validCouples.length)
   if (validCouples.length > 0) {
-    console.log('已投票CP:', validCouples.map((c: any) => 
-      c.characters.filter((char: any) => char.id !== '0').map((char: any) => char.name).join(' × ')
-    ))
+    console.log(
+      '已投票CP:',
+      validCouples.map((c: any) =>
+        c.characters
+          .filter((char: any) => char.id !== '0')
+          .map((char: any) => char.name)
+          .join(' × ')
+      )
+    )
   }
 }
 
@@ -648,9 +649,9 @@ if (import.meta.env.DEV) {
     clearTestUserData,
     checkTestStatus,
     setDataSourceMode: setTestDataSourceMode,
-    getDataSourceMode: getTestDataSourceMode
+    getDataSourceMode: getTestDataSourceMode,
   }
-  
+
   console.log(`
 ╔═══════════════════════════════════════════════════════════╗
 ║           测试环境辅助工具已加载 ✅                       ║

@@ -7,18 +7,20 @@ interface SelectList {
 }
 
 // kinds 从 filterMeta 动态构建
-export const kinds = computed<SelectList[]>(() =>
-  filterMeta.value.kinds.map((k) => ({ name: k.label, value: k.type }))
-)
+export const kinds = computed<SelectList[]>(() => filterMeta.value.kinds.map((k) => ({ name: k.label, value: k.type })))
 
 export const filterForKind = ref<SelectList[]>([])
 export const filterForKindTem = ref<SelectList[]>([])
 
 // 当 kinds 变化时（加载完成），同步选中状态
-watch(kinds, (newKinds) => {
-  filterForKind.value = [...newKinds]
-  filterForKindTem.value = [...newKinds]
-}, { immediate: true })
+watch(
+  kinds,
+  (newKinds) => {
+    filterForKind.value = [...newKinds]
+    filterForKindTem.value = [...newKinds]
+  },
+  { immediate: true }
+)
 
 export function getFilterForKindTem(): void {
   filterForKindTem.value = JSON.parse(JSON.stringify(filterForKind.value))

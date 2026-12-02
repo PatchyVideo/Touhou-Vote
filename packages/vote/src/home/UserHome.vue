@@ -1,5 +1,6 @@
 <template>
   <div class="page"></div>
+  <Teleport v-if="cardEditor" :to="editorTarget || 'body'" :disabled="!editorTarget"><VoteCard /></Teleport>
   <!-- Mobile View -->
   <div v-if="screenSizes['<lg']" class="min-h-100vh flex flex-col text-sm">
     <!-- Top Nav -->
@@ -38,15 +39,6 @@
             >
               <div>账号设置</div>
             </router-link>
-            <div v-if="voteCharacterComplete" class="p-2 border-t border-gray-200">
-              <ExportCharacterVoteImage />
-            </div>
-            <div v-if="voteMusicComplete" class="p-2 border-t border-gray-200">
-              <ExportMusicVoteImage />
-            </div>
-            <div v-if="voteCoupleComplete" class="p-2 border-t border-gray-200">
-              <ExportCoupleVoteImage />
-            </div>
             <div
               class="rounded-xl cursor-pointer transition transition-colors hover:bg-accent-color-100"
               @click="logout()"
@@ -60,7 +52,8 @@
     </div>
 
     <!-- Main Content -->
-    <div class="w-full overflow-hidden">
+    <div v-if="cardEditor" ref="editorTarget" class="baseBox flex-1" />
+    <div v-else class="w-full overflow-hidden">
       <div
         class="w-2/1 flex transform-gpu transition-transform duration-300 space-x-1"
         :class="{ '-translate-x-1/2': systemListIsOpen }"
@@ -74,7 +67,7 @@
           >
             <div class="w-1/3 p-0.5 overflow-hidden rounded-xl">
               <div class="w-full aspect-1/1">
-                <img :src="item.icon" class="object-cover" />
+                <img :src="item.icon" class="w-full h-full object-contain" />
               </div>
             </div>
             <div class="w-2/3 p-0.5 flex flex-wrap content-between">
@@ -113,7 +106,7 @@
   <div v-else class="relative h-100vh p-4">
     <!-- Skip Navigation -->
     <a
-      class="z-52 absolute px-2 py-1 rounded-full bg-subaccent transform -translate-x-3/2 focus-visible:translate-x-0"
+      class="z-52 absolute px-2 py-1 rounded-full bg-accent-color-700 text-white transform -translate-x-3/2 focus-visible:translate-x-0"
       href="#maincontent"
       >Skip Navigation</a
     >
@@ -130,16 +123,20 @@
         class="flex flex-col justify-center items-center py-4 rounded-l-xl border-r-0 border-2 transform focus-visible:-translate-x-0.5 transition-transform"
         :class="
           dpActiveTab === index
-            ? 'bg-subaccent bg-opacity-90 border-accent-color-300'
-            : 'bg-subaccent bg-opacity-50 border-accent-color-300 cursor-pointer border-r-2'
+            ? 'bg-white border-accent-color-600 text-accent-color-700 shadow'
+            : 'bg-accent-color-100 bg-opacity-60 border-accent-color-200 cursor-pointer border-r-2'
         "
         :to="{ path: '/', query: { tab: index } }"
         role="tab"
       >
-        <div class="flex min-h-0 aspect-square">
-          <img class="object-contain" :src="tab.icon" />
+        <div class="flex items-center justify-center w-[150px] max-w-full min-h-0 aspect-square">
+          <img class="w-full h-full object-contain" :src="tab.icon" />
         </div>
-        <CompleteTag class="text-xs" :class="dpCollapseNav ? 'w-3ch' : 'w-auto'" :complete="tab.complete()" />
+        <CompleteTag
+          class="text-xs flex-shrink-0"
+          :class="dpCollapseNav ? 'origin-center scale-90' : ''"
+          :complete="tab.complete()"
+        />
         <div
           class="mx-auto text-center transition-all ease-in-out duration-600"
           :class="dpCollapseNav ? 'w-3ch' : 'w-auto'"
@@ -194,15 +191,6 @@
                   >
                     <div>账号设置</div>
                   </router-link>
-                  <div v-if="voteCharacterComplete" class="p-2 border-t border-gray-200">
-                    <ExportCharacterVoteImage />
-                  </div>
-                  <div v-if="voteMusicComplete" class="p-2 border-t border-gray-200">
-                    <ExportMusicVoteImage />
-                  </div>
-                  <div v-if="voteCoupleComplete" class="p-2 border-t border-gray-200">
-                    <ExportCoupleVoteImage />
-                  </div>
                   <div
                     class="rounded-xl cursor-pointer transition transition-colors hover:bg-accent-color-100"
                     tabindex="0"
@@ -218,10 +206,17 @@
           </div>
         </div>
         <!-- Main Content -->
-        <div id="maincontent" :key="dpActiveTab" class="flex-1 overflow-auto">
-          <component :is="TabList[dpActiveTab].component" />
+        <div
+          id="maincontent"
+          :key="dpActiveTab"
+          class="flex-1 overflow-auto"
+          :class="{ 'card-content-panel': cardEditor }"
+        >
+          <div v-if="cardEditor" ref="editorTarget" />
+          <component v-else :is="TabList[dpActiveTab].component" />
         </div>
-        <Copyright />
+        <div v-if="cardEditor" class="card-copyright"><Copyright /></div>
+        <Copyright v-else />
       </div>
     </div>
   </div>
@@ -232,6 +227,9 @@
 
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
+import VoteCard from '@/vote-card/VoteCard.vue'
+const props = defineProps<{ cardEditor?: boolean }>()
+const editorTarget = ref<HTMLElement>()
 import { useRoute, useRouter } from 'vue-router'
 import UserQuestionnaire from '@/home/components/UserQuestionnaire.vue'
 import UserVote from '@/home/components/UserVote.vue'
@@ -255,9 +253,6 @@ import { isQuestionnaireAllDoneV2 as IsQuestionnaireAllDone } from '@/questionna
 import { popConfirmText } from '@/common/lib/popMessage'
 import { setSiteTitle } from '@/common/lib/setSiteTitle'
 import { voteYear } from '@/common/lib/voteYear'
-import ExportCharacterVoteImage from '@/common/components/ExportCharacterVoteImage.vue'
-import ExportMusicVoteImage from '@/common/components/ExportMusicVoteImage.vue'
-import ExportCoupleVoteImage from '@/common/components/ExportCoupleVoteImage.vue'
 
 setSiteTitle(String(username.value))
 
@@ -268,7 +263,7 @@ const TabList = [
   {
     type: 'questionnaire',
     title: '填写问卷',
-    icon: 'https://asset.lilywhite.cc/thvote/imgs/nav/questionnaireDetail@100px.png',
+    icon: 'https://image.touhou.ai/i/2026/09/14/6aa7469a4fcd0.png',
     desc: '投票之前请先完成调查问卷哦',
     complete: () => IsQuestionnaireAllDone.value,
     buttonText: () => (IsQuestionnaireAllDone.value ? '修改问卷' : '开始填写'),
@@ -295,7 +290,7 @@ const TabList = [
   {
     type: 'doujin',
     title: '作品提名',
-    icon: 'https://asset.lilywhite.cc/thvote/imgs/nav/doujin@100px.png',
+    icon: 'https://image.touhou.ai/i/2026/11/22/6b02f47e93eae.png',
     desc: '为自己喜爱的同人作品提名！',
     complete: () => voteDoujinComplete.value,
     buttonDisabled: () => !IsQuestionnaireAllDone.value,
@@ -362,7 +357,7 @@ async function logout(): Promise<void> {
 
 // destop exclusive
 const dpActiveTab = computed<number>({
-  get: () => Number(route.query.tab) || 0,
+  get: () => (props.cardEditor ? 1 : Number(route.query.tab) || 0),
   set: (v) => {
     router.push({
       path: route.path,
@@ -375,7 +370,7 @@ const dpActiveTab = computed<number>({
 })
 const resetTabMessageBoxOpen = ref(false)
 watch(dpActiveTab, (tab) => {
-  if (!IsQuestionnaireAllDone.value && tab > 0) {
+  if (!props.cardEditor && !IsQuestionnaireAllDone.value && tab > 0) {
     resetTabMessageBoxOpen.value = true
     router.push({
       path: route.path,
@@ -390,6 +385,12 @@ const dpCollapseNav = ref(screenSizes['<xl'])
 </script>
 
 <style lang="postcss" scoped>
+.card-content-panel {
+  min-height: 0;
+}
+.card-copyright {
+  flex-shrink: 0;
+}
 .userList-enter-active,
 .userList-leave-active {
   transition: opacity 0.2s ease;

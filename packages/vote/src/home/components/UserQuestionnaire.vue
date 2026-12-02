@@ -3,9 +3,7 @@
     <!-- Main Content -->
     <div class="w-full p-3 space-y-2">
       <div v-for="category in ['main', 'extra']" :key="category">
-        <div
-          v-if="questionnairesByCategory[category] && questionnairesByCategory[category].length"
-        >
+        <div v-if="questionnairesByCategory[category] && questionnairesByCategory[category].length">
           <div class="flex flex-nowrap items-end border-b-1 border-gray-700 space-x-2">
             <h2 class="text-base font-bold whitespace-nowrap">{{ categoryDisplay[category]?.name }}</h2>
             <span class="text-sm truncate">{{ categoryDisplay[category]?.desc }}</span>
@@ -18,18 +16,22 @@
           >
             <div class="w-1/3 p-0.5 overflow-hidden rounded-xl">
               <div class="w-full aspect-1/1">
-                <img :src="questionnaireDisplayByKey[questionnaire.key]?.image ?? ''" class="object-cover" />
+                <img
+                  v-if="questionnaireDisplayByKey[questionnaire.key]?.image"
+                  :src="questionnaireDisplayByKey[questionnaire.key]?.image ?? ''"
+                  class="object-cover"
+                />
               </div>
             </div>
             <div class="w-2/3 p-0.5 flex flex-wrap content-between">
               <div class="w-full space-y-0.5">
                 <div class="w-full flex items-center space-x-2">
                   <div class="text-xl truncate">
-                    {{ questionnaireDisplayByKey[questionnaire.key]?.name ?? questionnaire.title }}
+                    {{ questionnaire.title }}
                   </div>
                   <CompleteTag :complete="isQuestionnaireDoneV2(questionnaire.id)" />
                 </div>
-                <span>{{ questionnaireDisplayByKey[questionnaire.key]?.desc ?? questionnaire.introduction }}</span>
+                <span>{{ questionnaire.introduction }}</span>
               </div>
               <div class="w-full text-right">
                 <button class="px-2 py-0.5 text-sm xl:px-3 xl:py-2">开始填写</button>
@@ -45,8 +47,8 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { questionnaires, isQuestionnaireDoneV2 } from '@/questionnaire/lib/questionnaireStateV2'
-import { questionnaireDisplayByKey, categoryDisplay } from '@/home/lib/questionnaireNameById'
+import { isQuestionnaireDoneV2, questionnaires } from '@/questionnaire/lib/questionnaireStateV2'
+import { categoryDisplay, questionnaireDisplayByKey } from '@/home/lib/questionnaireNameById'
 import CompleteTag from '@/home/components/CompleteTag.vue'
 
 const router = useRouter()

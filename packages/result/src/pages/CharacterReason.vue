@@ -1,5 +1,6 @@
 <template>
-  <div class="mx-1 my-3">
+  <ResultNotComputed v-if="resultNotComputed" />
+  <div v-else class="mx-1 my-3">
     <!-- Overview -->
     <div
       class="mb-0 md:mx-5 p-3 space-y-3 bg-white bg-opacity-80 rounded-t md:bg-opacity-0 md:rounded md:flex md:flex-wrap md:justify-between md:items-center"
@@ -49,17 +50,31 @@
   </div>
 </template>
 <script lang="ts" setup>
+import { useResultError } from '@/composables/resultError'
+import ResultNotComputed from '@/components/ResultNotComputed.vue'
 import { voteStart, voteYear } from '@/lib/voteYear'
 import { useRoute } from 'vue-router'
 import { gql, useQuery } from '@/composables/graphql'
 import type { Query } from '@/composables/graphql'
 import NProgress from 'nprogress'
-import { characterList } from '@touhou-vote/shared/data/character'
+import { ensureVoteObjectResources, getCharacterImage } from '@/lib/voteObjectResources'
 import { toPercentageString } from '@/lib/numberFormat'
 import { getAdditionalConstraintString } from '@/lib/decodeAdditionalConstraint'
 import characterImages from '@/assets/defaultCharacterImage.png?url'
 
+const { resultNotComputed, handleResultError } = useResultError()
+
 const route = useRoute()
+
+// 资源索引(后端 vote-objects)异步加载；加载完成后触发图片 computed 重算
+const resourceReady = ref(false)
+ensureVoteObjectResources()
+  .then(() => {
+    resourceReady.value = true
+  })
+  .catch(() => {
+    /* Resource load failure leaves fallback state intact. */
+  })
 
 const characterRank = ref(
   Number(route.query.rank ? (Array.isArray(route.query.rank) ? route.query.rank[0] : route.query.rank) : 1)
@@ -68,9 +83,10 @@ const additionalConstraint = computed(() =>
   String(route.query.q ? (Array.isArray(route.query.q) ? route.query.q[0] : route.query.q) : '')
 )
 const characterName = ref('ID：' + characterRank.value)
-const characterImg = computed(
-  () => characterList.find((item) => item.name === characterName.value)?.image || characterImages
-)
+const characterImg = computed(() => {
+  void resourceReady.value
+  return getCharacterImage(characterName.value) || characterImages
+})
 const voteCount = ref(-1)
 const firstVoteCount = ref(-1)
 const firstVotePercentage = ref<number | string>(-1)
@@ -128,10 +144,7 @@ watchEffect(() => {
     }
   }
 })
-onError((err) => {
-  alert(err.message)
-  console.log(err.message)
-})
+onError(handleResultError)
 </script>
 <route lang="yaml">
 meta:

@@ -42,7 +42,7 @@
                   }
                 "
               >
-                <strong class="underline cursor-pointer transition hover:text-accent-color-300"
+                <strong class="underline cursor-pointer transition hover:text-accent-color-900"
                   >点击这里把Ta选为您的本命票哦</strong
                 >
               </div>
@@ -123,31 +123,27 @@
       </div>
       <button
         class="w-full py-2 flex items-center space-x-1 justify-center"
-        :class="{ buttonDisabled: loading }"
+        :class="{ buttonDisabled: submitting || loading }"
+        :disabled="submitting || loading"
         @click="vote()"
       >
-        <icon-uil-spinner-alt v-if="loading" class="animate-spin" />
-        {{ loading ? '投票中' : '确认投票！' }}
+        <icon-uil-spinner-alt v-if="submitting || loading" class="animate-spin" />
+        {{ submitting || loading ? '投票中' : '确认投票！' }}
       </button>
     </div>
   </VoteMessageBox>
-
-  <!-- 提交成功后的引导：这时投票数据一定是完整的，导出不会走空数据分支 -->
-  <VoteSubmittedDialog v-model:open="submittedDialogOpen" department="角色部门">
-    <ExportCharacterVoteImage button-label="生成分享图" />
-  </VoteSubmittedDialog>
 </template>
 
 <script lang="ts" setup>
-import { computed, ref, watchEffect } from 'vue'
+import { registerVoteDraft } from '@/vote-card/lib/voteDraftBridge'
+import { resetCharacterDraftMemory } from './lib/voteData'
+import { computed, ref, watch, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
 import { handleQuestionnaireGateError } from '@/common/lib/voteGateError'
 import NavVote from '@/common/components/NavVote.vue'
 import CharacterSelect from './components/CharacterSelect.vue'
 import CharacterHonmeiCard from './components/CharacterHonmeiCard.vue'
 import VoteMessageBox from '@/common/components/VoteMessageBox.vue'
-import VoteSubmittedDialog from '@/common/components/VoteSubmittedDialog.vue'
-import ExportCharacterVoteImage from '@/common/components/ExportCharacterVoteImage.vue'
 import CharacterCard from '@/vote-character/components/CharacterCard.vue'
 import { character0 } from '@/vote-character/lib/character'
 import { charactersVoted, charactersVotedWithoutHonmei } from '@/vote-character/lib/characterList'
@@ -160,16 +156,15 @@ import { popMessageText } from '@/common/lib/popMessage'
 import { getDeviceId } from '@/common/lib/deviceId'
 import { readFillDuration, startFillTimer } from '@/common/lib/fillTimer'
 import { getClientEnv } from '@/common/lib/clientEnv'
-import { loadVoteObjects, voteObjectsError } from '@/common/lib/voteObjectsDataSource'
+import { useSingleFlightSubmit } from '@/common/lib/useSingleFlightSubmit'
+import { loadCharacterVoteObjects, voteObjectsError } from '@/common/lib/voteObjectsDataSource'
 startFillTimer('character')
 
 setSiteTitle('角色部门')
 
 const router = useRouter()
-
-const submittedDialogOpen = ref(false)
 const voteObjectsSettled = ref(false)
-void loadVoteObjects().finally(() => {
+void loadCharacterVoteObjects().finally(() => {
   voteObjectsSettled.value = true
 })
 const getSubmitCharacterVoteFailed = ref(false)
@@ -220,6 +215,13 @@ const pageDataLoading = computed(
     (!voteObjectsSettled.value || getSubmitCharacterVoteLoading.value || !existingVoteRestored.value)
 )
 const pageDataReady = computed(() => !pageDataError.value && !pageDataLoading.value)
+watch(
+  pageDataReady,
+  (ready) => {
+    if (ready) registerVoteDraft('role', () => characters.value, resetCharacterDraftMemory)
+  },
+  { immediate: true }
+)
 
 const charactersVotedNumber = computed<number>(() => charactersVoted.value.length)
 
@@ -239,16 +241,19 @@ const CharacterSubmit = computed<schema.CharacterSubmit[]>(() =>
       }
     })
 )
+const { submitting, run: runVoteSubmit } = useSingleFlightSubmit()
 async function vote(): Promise<void> {
-  mutate({
-    content: {
-      voteToken: voteToken.value,
-      characters: CharacterSubmit.value,
-      deviceId: getDeviceId(),
-      fillDurationMs: readFillDuration('character'),
-      clientEnv: getClientEnv(),
-    },
-  })
+  await runVoteSubmit(() =>
+    mutate({
+      content: {
+        voteToken: voteToken.value,
+        characters: CharacterSubmit.value,
+        deviceId: getDeviceId(),
+        fillDurationMs: readFillDuration('character'),
+        clientEnv: getClientEnv(),
+      },
+    })
+  )
 }
 const { mutate, loading, onDone, onError } = useMutation<Mutation>(
   gql`
@@ -257,12 +262,10 @@ const { mutate, loading, onDone, onError } = useMutation<Mutation>(
     }
   `
 )
-onDone(() => {
+onDone((result) => {
+  popMessageText('投票成功！')
   voteCharacterComplete.value = true
-  // 原来提交完直接跳走，确认框跟着卸载；现在停在本页，得自己收掉。
-  confirmBoxOpen.value = false
-  // 不再直接跳回首页：先问一句要不要生成分享图，用户选「回首页」时才跳。
-  submittedDialogOpen.value = true
+  router.push({ path: '/', query: { tab: 1, openList: 'vote', open: 1 } })
 })
 onError((error) => {
   if (handleQuestionnaireGateError(error, router)) return

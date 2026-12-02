@@ -1,312 +1,273 @@
-// 投票对象数据源:从后端拉取角色/音乐候选列表,按名称 enriching 静态 shared 数据(image/color/kind 等展示字段)。
-// 取代 @touhou-vote/shared/data/character|music 作为投票页运行时列表来源。
+// 投票对象数据源:从后端拉取角色/曲目候选列表及其资源字段(imageUrl 等),
+// 直接映射为 Character/Music。0019 起资源 URL 由后端随 voteable 下发,
+// 前端不再按 name 匹配 shared/data 静态表。
 import { computed, ref } from 'vue'
 import { Character } from '@/vote-character/lib/character'
 import { Music } from '@/vote-music/lib/music'
-import { characterList as staticCharacterList } from '@touhou-vote/shared/data/character'
-import { musicList as staticMusicList } from '@touhou-vote/shared/data/music'
+import {
+  type VoteObjectFilterMeta,
+  type VoteObjectGroup,
+  type VoteObjectItem,
+  fetchVoteObjects,
+  voteObjectsUrl,
+} from '@touhou-vote/shared/api/voteObjects'
 import { voteYear } from '@/common/lib/voteYear'
 import { API_PREFIX } from '@/common/lib/apiPrefix'
+import { palette } from '@/theme/colors'
 
-// ── 类型 ──────────────────────────────────────────────────────────────────
-interface FilterMeta {
-  kinds: { type: string; label: string }[]
-  works: { workId: number; name: string; type: string }[]
-}
+// ── 配置 ──────────────────────────────────────────────────────────────────
+const CHARACTER_URL = voteObjectsUrl(`${API_PREFIX}/vote-objects`, 'characters', voteYear)
+const MUSIC_URL = voteObjectsUrl(`${API_PREFIX}/vote-objects`, 'music', voteYear)
 
-interface BackendCharacterItem {
-  candidateId: number
-  name: string
-  nameJp: string
-  workIds: number[]
-  workTypes: string[]
-  firstAppearance: string | null
-}
-
-interface BackendMusicItem {
-  candidateId: number
-  name: string
-  nameJp: string
-  workIds: number[]
-  workTypes: string[]
-  firstAppearance: string | null
-}
-
-interface BackendGroup<T> {
-  group: string
-  items: T[]
-}
-
-interface VoteObjectsResponse<T> {
-  voteYear: number
-  groups: BackendGroup<T>[]
-  filterMeta: FilterMeta
-  aliasMap: Record<string, number>
-}
-
-const CHARACTER_URL = `${API_PREFIX}/vote-objects/characters?vote_year=${voteYear}`
-const MUSIC_URL = `${API_PREFIX}/vote-objects/music?vote_year=${voteYear}`
-const CACHE_KEY_CHAR = `voteObjectsCharacters:${voteYear}`
-const CACHE_KEY_MUSIC = `voteObjectsMusic:${voteYear}`
-const CACHE_KEY_FILTER_META = `voteObjectsFilterMeta:${voteYear}`
-const CACHE_KEY_CHAR_FILTER_META = `voteObjectsCharacterFilterMeta:${voteYear}`
-const CACHE_KEY_MUSIC_FILTER_META = `voteObjectsMusicFilterMeta:${voteYear}`
+// All characters shared one color in the legacy static table; use the theme fallback.
+const DEFAULT_CHARACTER_COLOR = palette.fallback.character
 
 // ── 响应式状态 ───────────────────────────────────────────────────────────
-export const characterGroupsRaw = ref<BackendGroup<BackendCharacterItem>[]>([])
-export const musicGroupsRaw = ref<BackendGroup<BackendMusicItem>[]>([])
-export const filterMeta = ref<FilterMeta>({ kinds: [], works: [] })
+export const characterGroupsRaw = ref<VoteObjectGroup<VoteObjectItem>[]>([])
+export const musicGroupsRaw = ref<VoteObjectGroup<VoteObjectItem>[]>([])
+export const filterMeta = ref<VoteObjectFilterMeta>({ kinds: [], works: [] })
+// 记录成功加载，而非以列表长度判断：空列表也是有效响应。
+export const characterVoteObjectsLoaded = ref(false)
+export const musicVoteObjectsLoaded = ref(false)
 export const characterVoteObjectsLoading = ref(false)
 export const musicVoteObjectsLoading = ref(false)
 export const characterVoteObjectsError = ref<string | null>(null)
 export const musicVoteObjectsError = ref<string | null>(null)
-export const voteObjectsLoading = computed(
-  () => characterVoteObjectsLoading.value || musicVoteObjectsLoading.value,
-)
-export const voteObjectsError = computed(
-  () => characterVoteObjectsError.value ?? musicVoteObjectsError.value,
-)
+export const voteObjectsLoading = computed(() => characterVoteObjectsLoading.value || musicVoteObjectsLoading.value)
+export const voteObjectsError = computed(() => characterVoteObjectsError.value ?? musicVoteObjectsError.value)
 
-const characterFilterMeta = ref<FilterMeta>({ kinds: [], works: [] })
-const musicFilterMeta = ref<FilterMeta>({ kinds: [], works: [] })
+export const characterFilterMeta = ref<VoteObjectFilterMeta>({ kinds: [], works: [] })
+export const musicFilterMeta = ref<VoteObjectFilterMeta>({ kinds: [], works: [] })
 
 // ── 工具 ──────────────────────────────────────────────────────────────────
 export function getWorkName(wid: number): string {
   return filterMeta.value.works.find((w) => w.workId === wid)?.name ?? ''
 }
 
-// ── enrich ────────────────────────────────────────────────────────────────
-function enrichCharacter(item: BackendCharacterItem): Character {
-  const s = staticCharacterList.find((c) => c.name === item.name)
-  // 从 filterMeta 推导 kind 和 work 列表
+function toKinds<T extends string>(workTypes: string[]): T[] {
+  const kinds = workTypes.filter(Boolean) as T[]
+  return kinds.length ? kinds : (['others'] as T[])
+}
+
+function toDate(firstAppearance: string | null): number {
+  const n = firstAppearance ? Number(firstAppearance) : 0
+  return Number.isFinite(n) ? n : 0
+}
+
+// ── enrich:后端字段 → Character / Music（无静态匹配）─────────────────────
+function enrichCharacter(item: VoteObjectItem): Character {
   const workNames = item.workIds.map(getWorkName).filter(Boolean)
-  const kinds = item.workTypes.length
-    ? (item.workTypes.filter(Boolean) as ('old' | 'new' | 'book' | 'CD' | 'others')[])
-    : (s?.kind?.length ? s.kind : ['others'])
   return new Character(
     String(item.candidateId),
     item.name,
-    s?.origname ?? item.nameJp,
-    s?.altnames ?? [],
-    s?.title ?? '',
-    s?.image ?? 'https://static.thwiki.cc/favicon.png',
-    s?.color ?? '#9b9b9b',
+    item.nameJp || '',
+    item.aliases ?? [],
     '',
-    s?.date ?? 0,
+    item.imageUrl ?? '', // 空 → 组件回退 defaultCharacterImage.png
+    DEFAULT_CHARACTER_COLOR,
+    '',
+    toDate(item.firstAppearance),
     false,
-    kinds,
-    workNames.length ? workNames : (s?.work ?? []),
-    item.workIds,
+    toKinds(item.workTypes),
+    workNames,
+    item.workIds
   )
 }
 
-function enrichMusic(item: BackendMusicItem): Music {
-  const s = staticMusicList.find((m) => m.name === item.name)
+function enrichMusic(item: VoteObjectItem): Music {
   const albumName = item.workIds.length ? getWorkName(item.workIds[0]) : ''
-  const kinds = item.workTypes.length
-    ? (item.workTypes.filter(Boolean) as ('game' | 'book' | 'CD' | 'others')[])
-    : (s?.kind?.length ? s.kind : ['others'])
   return new Music(
     String(item.candidateId),
     item.name,
-    s?.origname ?? item.nameJp,
-    albumName, // album → work name
-    s?.date ?? 0,
-    s?.image ?? 'https://static.thwiki.cc/favicon.png',
-    s?.music ?? '',
+    item.nameJp || '',
+    albumName,
+    toDate(item.firstAppearance),
+    item.imageUrl ?? '', // 空 → 组件回退 defaultMusicImage.jpg
+    item.musicUrl ?? '',
     '',
     false,
-    kinds,
-    s?.include ?? [],
+    toKinds(item.workTypes),
+    item.include ?? [],
+    item.aliases ?? []
   )
 }
 
 // ── 扁平列表 ──────────────────────────────────────────────────────────────
 export const characterListFromBackend = computed<Character[]>(() =>
-  characterGroupsRaw.value.flatMap((g) => g.items.map(enrichCharacter)),
+  characterGroupsRaw.value.flatMap((g) => g.items.map(enrichCharacter))
 )
 
 export const musicListFromBackend = computed<Music[]>(() =>
-  musicGroupsRaw.value.flatMap((g) => g.items.map(enrichMusic)),
+  musicGroupsRaw.value.flatMap((g) => g.items.map(enrichMusic))
 )
 
-// ── 分组名列表（供筛选下拉）───────────────────────────────────────────────
-export const characterGroupNames = computed<string[]>(() =>
-  characterGroupsRaw.value.map((g) => g.group),
-)
-export const musicGroupNames = computed<string[]>(() =>
-  musicGroupsRaw.value.map((g) => g.group),
-)
+// ── 分组名列表(供筛选下拉)───────────────────────────────────────────────
+export const characterGroupNames = computed<string[]>(() => characterGroupsRaw.value.map((g) => g.group))
+export const musicGroupNames = computed<string[]>(() => musicGroupsRaw.value.map((g) => g.group))
 
 // ── 加载 ──────────────────────────────────────────────────────────────────
-let resolveReady: () => void = () => {}
+let resolveReady: (() => void) | null = null
 export const voteObjectsReady: Promise<void> = new Promise((r) => {
   resolveReady = r
 })
 let readyResolved = false
-let characterLoadPromise: Promise<void> | null = null
-let musicLoadPromise: Promise<void> | null = null
-let loadPromise: Promise<void> | null = null
+let characterRefresh: Promise<void> | null = null
+let musicRefresh: Promise<void> | null = null
 
 function markReady(): void {
   if (!readyResolved) {
     readyResolved = true
-    resolveReady()
+    resolveReady?.()
   }
 }
 
-function isFilterMeta(value: unknown): value is FilterMeta {
-  if (typeof value !== 'object' || value === null) return false
-  const candidate = value as Partial<FilterMeta>
-  return Array.isArray(candidate.kinds) && Array.isArray(candidate.works)
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function readResourceCache<T>(
-  groupsKey: string,
-  metaKey: string,
-  resourceName: string,
-): {
-  groups: BackendGroup<T>[]
-  meta: FilterMeta
-} | null {
-  const cachedGroups = sessionStorage.getItem(groupsKey)
-  if (!cachedGroups) return null
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string')
+}
 
-  // 兼容 ticket 02 已写入的合并 metadata；读取成功后会迁移为资源级缓存。
-  const cachedMeta = sessionStorage.getItem(metaKey) ?? sessionStorage.getItem(CACHE_KEY_FILTER_META)
-  if (!cachedMeta) return null
+function isOptionalString(value: unknown): boolean {
+  return value == null || typeof value === 'string'
+}
 
-  try {
-    const groups: unknown = JSON.parse(cachedGroups)
-    const meta: unknown = JSON.parse(cachedMeta)
-    if (Array.isArray(groups) && isFilterMeta(meta)) {
-      sessionStorage.setItem(metaKey, JSON.stringify(meta))
-      return { groups, meta }
-    }
-  } catch (err) {
-    console.warn(`[voteObjects] ${resourceName}会话缓存无法解析，将重新请求投票对象:`, err)
+function isVoteObjectItem(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  return (
+    typeof value.candidateId === 'number' &&
+    Number.isFinite(value.candidateId) &&
+    typeof value.name === 'string' &&
+    isOptionalString(value.nameJp) &&
+    isOptionalString(value.firstAppearance) &&
+    isOptionalString(value.imageUrl) &&
+    isOptionalString(value.musicUrl) &&
+    Array.isArray(value.workIds) &&
+    value.workIds.every((id) => typeof id === 'number' && Number.isFinite(id)) &&
+    isStringArray(value.workTypes) &&
+    (value.aliases == null || isStringArray(value.aliases)) &&
+    (value.include == null || isStringArray(value.include))
+  )
+}
+
+function validateVoteObjects(groups: unknown, meta: unknown): void {
+  const validGroups =
+    Array.isArray(groups) &&
+    groups.every(
+      (group) =>
+        isRecord(group) &&
+        typeof group.group === 'string' &&
+        Array.isArray(group.items) &&
+        group.items.every(isVoteObjectItem)
+    )
+  const validMeta =
+    isRecord(meta) &&
+    Array.isArray(meta.kinds) &&
+    meta.kinds.every((kind) => isRecord(kind) && typeof kind.type === 'string' && typeof kind.label === 'string') &&
+    Array.isArray(meta.works) &&
+    meta.works.every(
+      (work) =>
+        isRecord(work) &&
+        typeof work.workId === 'number' &&
+        Number.isFinite(work.workId) &&
+        typeof work.name === 'string' &&
+        typeof work.type === 'string'
+    )
+  if (!validGroups || !validMeta) throw new Error('vote-objects 响应结构不完整')
+}
+
+function combineFilterMeta(characterMeta: VoteObjectFilterMeta, musicMeta: VoteObjectFilterMeta): VoteObjectFilterMeta {
+  return {
+    kinds: dedupeKinds([...characterMeta.kinds, ...musicMeta.kinds]),
+    works: dedupeWorks([...characterMeta.works, ...musicMeta.works]),
   }
-
-  sessionStorage.removeItem(groupsKey)
-  sessionStorage.removeItem(metaKey)
-  return null
 }
 
-function updateCombinedFilterMeta(): void {
-  const meta: FilterMeta = {
-    kinds: dedupeKinds([...characterFilterMeta.value.kinds, ...musicFilterMeta.value.kinds]),
-    works: dedupeWorks([...characterFilterMeta.value.works, ...musicFilterMeta.value.works]),
-  }
-  filterMeta.value = meta
-  sessionStorage.setItem(CACHE_KEY_FILTER_META, JSON.stringify(meta))
-}
-
-function commitCharacterVoteObjects(
-  groups: BackendGroup<BackendCharacterItem>[],
-  meta: FilterMeta,
-): void {
+function commitCharacterVoteObjects(groups: VoteObjectGroup<VoteObjectItem>[], meta: VoteObjectFilterMeta): void {
+  // 校验和合并均先完成，避免准备失败后只更新了一部分内存资料。
+  validateVoteObjects(groups, meta)
+  const combinedMeta = combineFilterMeta(meta, musicFilterMeta.value)
   characterGroupsRaw.value = groups
   characterFilterMeta.value = meta
-  updateCombinedFilterMeta()
+  filterMeta.value = combinedMeta
 }
 
-function commitMusicVoteObjects(groups: BackendGroup<BackendMusicItem>[], meta: FilterMeta): void {
+function commitMusicVoteObjects(groups: VoteObjectGroup<VoteObjectItem>[], meta: VoteObjectFilterMeta): void {
+  validateVoteObjects(groups, meta)
+  const combinedMeta = combineFilterMeta(characterFilterMeta.value, meta)
   musicGroupsRaw.value = groups
   musicFilterMeta.value = meta
-  updateCombinedFilterMeta()
+  filterMeta.value = combinedMeta
 }
 
-export function loadCharacterVoteObjects(force = false): Promise<void> {
-  if (characterLoadPromise && !force) return characterLoadPromise
-
-  characterLoadPromise = (async () => {
+function refreshCharacter(): Promise<void> {
+  if (characterRefresh) return characterRefresh
+  characterRefresh = (async () => {
     characterVoteObjectsLoading.value = true
     characterVoteObjectsError.value = null
     try {
-      if (!force) {
-        const cached = readResourceCache<BackendCharacterItem>(
-          CACHE_KEY_CHAR,
-          CACHE_KEY_CHAR_FILTER_META,
-          '角色投票对象',
-        )
-        if (cached) {
-          commitCharacterVoteObjects(cached.groups, cached.meta)
-          return
-        }
-      }
-
-      const charRes = await fetch(CHARACTER_URL, { credentials: 'include' })
-      if (!charRes.ok) throw new Error(`characters HTTP ${charRes.status}`)
-      const charData: VoteObjectsResponse<BackendCharacterItem> = await charRes.json()
-      if (!Array.isArray(charData.groups) || !isFilterMeta(charData.filterMeta)) {
-        throw new Error('角色投票对象响应结构不完整')
-      }
-
-      commitCharacterVoteObjects(charData.groups, charData.filterMeta)
-      sessionStorage.setItem(CACHE_KEY_CHAR, JSON.stringify(charData.groups))
-      sessionStorage.setItem(CACHE_KEY_CHAR_FILTER_META, JSON.stringify(charData.filterMeta))
+      const data = await fetchVoteObjects<VoteObjectItem>(CHARACTER_URL)
+      commitCharacterVoteObjects(data.groups, data.filterMeta)
+      characterVoteObjectsLoaded.value = true
     } catch (err) {
-      characterVoteObjectsError.value = err instanceof Error ? err.message : String(err)
-      console.error('[voteObjects] 拉取角色投票对象失败，投票页将隐藏表单:', err)
+      // 已成功加载时保留内存资料；首次加载失败才暴露页面错误。
+      if (!characterVoteObjectsLoaded.value) {
+        characterVoteObjectsError.value = err instanceof Error ? err.message : String(err)
+      }
+      console.error('[voteObjects] 拉取角色投票对象失败:', err)
     } finally {
       characterVoteObjectsLoading.value = false
+      characterRefresh = null
     }
   })()
-
-  return characterLoadPromise
+  return characterRefresh
 }
 
-export function loadMusicVoteObjects(force = false): Promise<void> {
-  if (musicLoadPromise && !force) return musicLoadPromise
-
-  musicLoadPromise = (async () => {
+function refreshMusic(): Promise<void> {
+  if (musicRefresh) return musicRefresh
+  musicRefresh = (async () => {
     musicVoteObjectsLoading.value = true
     musicVoteObjectsError.value = null
     try {
-      if (!force) {
-        const cached = readResourceCache<BackendMusicItem>(
-          CACHE_KEY_MUSIC,
-          CACHE_KEY_MUSIC_FILTER_META,
-          '曲目投票对象',
-        )
-        if (cached) {
-          commitMusicVoteObjects(cached.groups, cached.meta)
-          return
-        }
-      }
-
-      const musicRes = await fetch(MUSIC_URL, { credentials: 'include' })
-      if (!musicRes.ok) throw new Error(`music HTTP ${musicRes.status}`)
-      const musicData: VoteObjectsResponse<BackendMusicItem> = await musicRes.json()
-      if (!Array.isArray(musicData.groups) || !isFilterMeta(musicData.filterMeta)) {
-        throw new Error('曲目投票对象响应结构不完整')
-      }
-
-      commitMusicVoteObjects(musicData.groups, musicData.filterMeta)
-      sessionStorage.setItem(CACHE_KEY_MUSIC, JSON.stringify(musicData.groups))
-      sessionStorage.setItem(CACHE_KEY_MUSIC_FILTER_META, JSON.stringify(musicData.filterMeta))
+      const data = await fetchVoteObjects<VoteObjectItem>(MUSIC_URL)
+      commitMusicVoteObjects(data.groups, data.filterMeta)
+      musicVoteObjectsLoaded.value = true
     } catch (err) {
-      musicVoteObjectsError.value = err instanceof Error ? err.message : String(err)
-      console.error('[voteObjects] 拉取曲目投票对象失败，投票页将隐藏表单:', err)
+      if (!musicVoteObjectsLoaded.value) {
+        musicVoteObjectsError.value = err instanceof Error ? err.message : String(err)
+      }
+      console.error('[voteObjects] 拉取曲目投票对象失败:', err)
     } finally {
       musicVoteObjectsLoading.value = false
+      musicRefresh = null
     }
   })()
-
-  return musicLoadPromise
+  return musicRefresh
 }
 
-export function loadVoteObjects(force = false): Promise<void> {
-  if (loadPromise && !force) return loadPromise
+/**
+ * 同次网页运行复用成功加载的资料；刷新网页后首次使用时重新请求。
+ * force 跳过内存复用，但仍等待同类进行中的请求。
+ */
+export function loadCharacterVoteObjects(force = false): Promise<void> {
+  if (characterRefresh) return characterRefresh
+  if (!force && characterVoteObjectsLoaded.value) return Promise.resolve()
+  return refreshCharacter()
+}
 
-  loadPromise = Promise.all([
-    loadCharacterVoteObjects(force),
-    loadMusicVoteObjects(force),
-  ]).then(() => {
+/** 加载曲目投票对象，语义同 loadCharacterVoteObjects。 */
+export function loadMusicVoteObjects(force = false): Promise<void> {
+  if (musicRefresh) return musicRefresh
+  if (!force && musicVoteObjectsLoaded.value) return Promise.resolve()
+  return refreshMusic()
+}
+
+/** 需要两类的场景(导出海报等)。 */
+export function loadVoteObjects(force = false): Promise<void> {
+  return Promise.all([loadCharacterVoteObjects(force), loadMusicVoteObjects(force)]).then(() => {
     markReady()
   })
-
-  return loadPromise
 }
 
 function dedupeKinds(kinds: { type: string; label: string }[]): { type: string; label: string }[] {
@@ -314,15 +275,31 @@ function dedupeKinds(kinds: { type: string; label: string }[]): { type: string; 
   return kinds.filter((k) => (seen.has(k.type) ? false : (seen.add(k.type), true)))
 }
 
-function dedupeWorks(works: { workId: number; name: string; type: string }[]): { workId: number; name: string; type: string }[] {
+function dedupeWorks(
+  works: { workId: number; name: string; type: string }[]
+): { workId: number; name: string; type: string }[] {
   const seen = new Set<number>()
   return works.filter((w) => (seen.has(w.workId) ? false : (seen.add(w.workId), true)))
 }
 
+/** 仅清理当前年度的遗留存储键，不影响内存资料或投票草稿。 */
 export function clearVoteObjectsCache(): void {
-  sessionStorage.removeItem(CACHE_KEY_CHAR)
-  sessionStorage.removeItem(CACHE_KEY_MUSIC)
-  sessionStorage.removeItem(CACHE_KEY_FILTER_META)
-  sessionStorage.removeItem(CACHE_KEY_CHAR_FILTER_META)
-  sessionStorage.removeItem(CACHE_KEY_MUSIC_FILTER_META)
+  try {
+    for (const key of [
+      `voteObjectsCharacters:${voteYear}:v2`,
+      `voteObjectsMusic:${voteYear}:v2`,
+      `voteObjectsCharacters:${voteYear}`,
+      `voteObjectsMusic:${voteYear}`,
+      `voteObjectsFilterMeta:${voteYear}`,
+      `voteObjectsCharacterFilterMeta:${voteYear}`,
+      `voteObjectsMusicFilterMeta:${voteYear}`,
+    ]) {
+      sessionStorage.removeItem(key)
+    }
+  } catch (err) {
+    // 浏览器禁用存储时仍可使用内存资料和网络加载。
+    console.warn('[voteObjects] 遗留会话缓存清理失败:', err)
+  }
 }
+
+clearVoteObjectsCache()

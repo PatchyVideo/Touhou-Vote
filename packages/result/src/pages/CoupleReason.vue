@@ -1,5 +1,6 @@
 <template>
-  <div class="mx-1 my-3">
+  <ResultNotComputed v-if="resultNotComputed" />
+  <div v-else class="mx-1 my-3">
     <!-- Overview -->
     <div
       class="mb-0 md:mx-5 p-3 space-y-3 bg-white bg-opacity-80 rounded-t md:bg-opacity-0 md:rounded md:flex md:flex-wrap md:justify-between md:items-center"
@@ -97,6 +98,8 @@
   </div>
 </template>
 <script lang="ts" setup>
+import { useResultError } from '@/composables/resultError'
+import ResultNotComputed from '@/components/ResultNotComputed.vue'
 import { voteStart, voteYear } from '@/lib/voteYear'
 import { useRoute } from 'vue-router'
 import { gql, useQuery } from '@/composables/graphql'
@@ -104,6 +107,8 @@ import type { Query } from '@/composables/graphql'
 import NProgress from 'nprogress'
 import { toPercentageString } from '@/lib/numberFormat'
 import { getAdditionalConstraintString } from '@/lib/decodeAdditionalConstraint'
+
+const { resultNotComputed, handleResultError } = useResultError()
 
 const route = useRoute()
 
@@ -198,8 +203,7 @@ watchEffect(() => {
           (item) => item.name === (result.value?.queryCPSingle.cp[i] || 'ERROR')
         )
         if (index === -1) continue
-        // @ts-ignore:不能将类型“string”分配给类型“"aActive" | "bActive" | "cActive"”
-        const iActive: 'aActive' | 'bActive' | 'cActive' = i + 'Active'
+        const iActive: 'aActive' | 'bActive' | 'cActive' = `${i}Active`
         coupleMeta.value.push({
           rank: result.value.queryCharacterRanking.entries[index].rank,
           name: result.value.queryCPSingle.cp[i] || 'ERROR',
@@ -223,10 +227,7 @@ watchEffect(() => {
     }
   }
 })
-onError((err) => {
-  alert(err.message)
-  console.log(err.message)
-})
+onError(handleResultError)
 type HeaderKey = 'rank' | 'active' | 'displayRank' | 'name' | 'voteCount' | 'firstVoteCount' | 'firstVotePercentage'
 
 interface Header {

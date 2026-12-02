@@ -1,5 +1,6 @@
 <template>
-  <div class="mx-1 my-3">
+  <ResultNotComputed v-if="resultNotComputed" />
+  <div v-else class="mx-1 my-3">
     <!-- Overview -->
     <div
       class="mb-0 md:m-5 p-3 space-y-3 bg-white bg-opacity-80 rounded-t md:bg-opacity-0 md:rounded md:flex md:justify-between md:items-center"
@@ -133,16 +134,19 @@
   </div>
   <!-- Advanced Search -->
   <div
+    v-if="!resultNotComputed"
     class="z-49 shadow fixed bottom-10 right-5 bg-gray-50 cursor-pointer p-2 transition-opacity rounded-full dark:bg-gray-800"
     title="筛选"
     @click="openSearch()"
   >
     <div class="i-uil:file-search-alt text-2xl" />
   </div>
-  <AdvancedSearch v-model:open="search" :musicSearchRange="true" />
+  <AdvancedSearch v-if="!resultNotComputed" v-model:open="search" :musicSearchRange="true" />
 </template>
 
 <script lang="ts" setup>
+import { useResultError } from '@/composables/resultError'
+import ResultNotComputed from '@/components/ResultNotComputed.vue'
 import { voteStart, voteYear } from '@/lib/voteYear'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
@@ -150,6 +154,8 @@ import { gql, useQuery } from '@/composables/graphql'
 import type { Query } from '@/composables/graphql'
 import { toPercentageString, toTimeFormat } from '@/lib/numberFormat'
 import NProgress from 'nprogress'
+
+const { resultNotComputed, handleResultError } = useResultError()
 
 setSiteTitle('往届结果对比')
 
@@ -512,7 +518,7 @@ watchEffect(() => {
       totalVotesMusic.value = result.value.queryMusicRanking.global.totalVotes
       averageVotesPerItemMusic.value = Math.round(result.value.queryMusicRanking.global.averageVotesPerItem)
       medianVotesPerItemMusic.value = result.value.queryMusicRanking.global.medianVotesPerItem
-      // @ts-expect-error
+      // @ts-expect-error entries from JSON.parse are untyped and mutated in-place to display strings
       resultMusics.value = JSON.parse(JSON.stringify(result.value.queryMusicRanking.entries)).map((item) => {
         item.voteCountLast1 = item.voteCountLast1 < 0 ? '-' : item.voteCountLast1
         item.voteCountLast2 = item.voteCountLast2 < 0 ? '-' : item.voteCountLast2
@@ -534,10 +540,7 @@ watchEffect(() => {
     }
   }
 })
-queryRankingError((err) => {
-  alert(err.message)
-  console.log(err.message)
-})
+queryRankingError(handleResultError)
 
 const search = ref(false)
 function openSearch() {
