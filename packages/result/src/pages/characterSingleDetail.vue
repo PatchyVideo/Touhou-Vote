@@ -1,5 +1,6 @@
 <template>
-  <div class="mx-1 my-3">
+  <ResultNotComputed v-if="resultNotComputed" />
+  <div v-else class="mx-1 my-3">
     <!-- Overview -->
     <div
       class="mb-0 md:mx-5 p-3 space-y-3 bg-white bg-opacity-80 rounded-t md:bg-opacity-0 md:rounded md:flex md:flex-wrap md:justify-between md:items-center"
@@ -63,6 +64,8 @@
   </div>
 </template>
 <script lang="ts" setup>
+import { useResultError } from '@/composables/resultError'
+import ResultNotComputed from '@/components/ResultNotComputed.vue'
 import { voteStart, voteYear } from '@/lib/voteYear'
 import { useRoute } from 'vue-router'
 import { gql, useQuery } from '@/composables/graphql'
@@ -76,6 +79,8 @@ import { getAdditionalConstraintString, withTargetConstraint } from '@/lib/decod
 import characterImages from '@/assets/defaultCharacterImage.png?url'
 import GraphEvolution from '@/components/GraphEvolution.vue'
 import Questionnaire from '@/components/Questionnaire.vue'
+
+const { resultNotComputed, handleResultError } = useResultError()
 
 const { GraphTimeRange, dateRangeText, setResultTimeline, getTrendData, getAddedTrendData } = useResultTimeline()
 
@@ -176,10 +181,7 @@ watchEffect(() => {
     }
   }
 })
-onError((err) => {
-  alert(err.message)
-  console.log(err.message)
-})
+onError(handleResultError)
 watchEffect(() => {
   if (loading.value) {
     if (!NProgress.isStarted()) NProgress.start()

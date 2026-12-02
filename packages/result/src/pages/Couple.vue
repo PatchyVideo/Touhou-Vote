@@ -11,7 +11,7 @@
         <h2 class="text-4xl font-light">CP部门</h2>
         <span class="ml-3 text-xl">目录</span>
       </div>
-      <div class="grid grid-cols-3 grid-rows-2 gap-1 text-center">
+      <div v-if="!resultNotComputed" class="grid grid-cols-3 grid-rows-2 gap-1 text-center">
         <div>参投CP总数</div>
         <div>总本命票数</div>
         <div>总有效票数</div>
@@ -20,6 +20,8 @@
         <div>{{ totalVotesCouple }}</div>
       </div>
     </div>
+
+    <ResultNotComputed v-if="resultNotComputed" />
 
     <div class="md:m-5 px-3 py-1 bg-white bg-opacity-80 rounded-b md:bg-opacity-0 text-sm italic text-gray-700">
       *本页面为人气投票CP部门的结果目录，请点击上面的对应项目查看详细数据。<br />
@@ -43,10 +45,14 @@
 </template>
 
 <script lang="ts" setup>
+import { useResultError } from '@/composables/resultError'
+import ResultNotComputed from '@/components/ResultNotComputed.vue'
 import { voteStart, voteYear } from '@/lib/voteYear'
 import { gql, useQuery } from '@/composables/graphql'
 import type { Query } from '@/composables/graphql'
 import NProgress from 'nprogress'
+
+const { resultNotComputed, handleResultError } = useResultError()
 
 setSiteTitle('CP部门结果')
 
@@ -101,10 +107,7 @@ watchEffect(() => {
     }
   }
 })
-queryRankingError((err) => {
-  alert(err.message)
-  console.log(err.message)
-})
+queryRankingError(handleResultError)
 </script>
 
 <route lang="yaml">

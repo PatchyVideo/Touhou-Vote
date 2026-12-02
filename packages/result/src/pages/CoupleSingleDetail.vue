@@ -1,5 +1,6 @@
 <template>
-  <div class="mx-1 my-3">
+  <ResultNotComputed v-if="resultNotComputed" />
+  <div v-else class="mx-1 my-3">
     <!-- Overview -->
     <div
       class="mb-0 md:mx-5 p-3 space-y-3 bg-white bg-opacity-80 rounded-t md:bg-opacity-0 md:rounded md:flex md:flex-wrap md:justify-between md:items-center"
@@ -110,6 +111,8 @@
   </div>
 </template>
 <script lang="ts" setup>
+import { useResultError } from '@/composables/resultError'
+import ResultNotComputed from '@/components/ResultNotComputed.vue'
 import { voteStart, voteYear } from '@/lib/voteYear'
 import { useRoute } from 'vue-router'
 import { gql, useQuery } from '@/composables/graphql'
@@ -119,6 +122,8 @@ import { toPercentageString } from '@/lib/numberFormat'
 import type { GraphDataLine } from '@/lib/Graph'
 import { useResultTimeline } from '@/lib/Graph'
 import { getAdditionalConstraintString, withTargetConstraint } from '@/lib/decodeAdditionalConstraint'
+
+const { resultNotComputed, handleResultError } = useResultError()
 
 const { GraphTimeRange, dateRangeText, setResultTimeline, getTrendData, getAddedTrendData } = useResultTimeline()
 
@@ -266,10 +271,7 @@ watchEffect(() => {
     }
   }
 })
-onError((err) => {
-  alert(err.message)
-  console.log(err.message)
-})
+onError(handleResultError)
 type HeaderKey = 'rank' | 'active' | 'displayRank' | 'name' | 'voteCount' | 'firstVoteCount' | 'firstVotePercentage'
 
 interface Header {

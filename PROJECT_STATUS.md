@@ -19,6 +19,11 @@
 - CP 作品及分类筛选已使用角色候选的 `characterFilterMeta`（提交 `edeaeea`）。
 - 角色、音乐、CP 的投票结果图片导出入口和共享生成逻辑已存在。
 
+## 结果端未计票状态（2026-12-02）
+
+- 角色、音乐、CP 目录与排名、对比、详情、理由、趋势，以及问卷统计和文本回答统一识别 GraphQL `RESULT_NOT_COMPUTED`，显示未计票提示；真实查询错误仍保留错误提示。
+- 本次不更换 `packages/result/src/assets/titleNum.svg`，仍为第 11 回，待美术提供正式第 12 回 SVG。
+
 ## 尚存代码与核验边界
 
 - 问卷结构只在本次应用运行中内存复用，刷新重新拉后端；sessionStorage旧题库不再作为加载来源。答案草稿另存localStorage的 `questionnaireDataLocalV2`。
