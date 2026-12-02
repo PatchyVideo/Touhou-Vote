@@ -1,5 +1,6 @@
 <template>
-  <div class="mx-1 my-3">
+  <ResultNotComputed v-if="resultNotComputed" />
+  <div v-else class="mx-1 my-3">
     <!-- Overview -->
     <div
       class="mb-0 md:m-5 p-3 space-y-3 bg-white bg-opacity-80 rounded-t md:bg-opacity-0 md:rounded md:flex md:justify-between md:items-center"
@@ -64,6 +65,8 @@
   </div>
 </template>
 <script lang="ts" setup>
+import { useResultError } from '@/composables/resultError'
+import ResultNotComputed from '@/components/ResultNotComputed.vue'
 import { voteStart, voteYear } from '@/lib/voteYear'
 import { useRoute } from 'vue-router'
 import { gql, useQuery } from '@/composables/graphql'
@@ -73,6 +76,8 @@ import NProgress from 'nprogress'
 import Questionnaire from '@/components/Questionnaire.vue'
 import type { GraphDataLine } from '@/lib/Graph'
 import { useResultTimeline } from '@/lib/Graph'
+
+const { resultNotComputed, handleResultError } = useResultError()
 
 setSiteTitle('调查问卷结果')
 
@@ -112,6 +117,9 @@ watch(additionalConstraint, () => {
       if (!fetchMoreResult) return previousQueryResult
       return fetchMoreResult
     },
+  })?.catch((error) => {
+    loading.value = false
+    handleResultError(error)
   })
 })
 
@@ -185,10 +193,7 @@ watchEffect(() => {
     }
   }
 })
-onError((err) => {
-  alert(err.message)
-  console.log('获取信息失败！')
-})
+onError(handleResultError)
 
 const search = ref(false)
 function openSearch() {

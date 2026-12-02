@@ -1,6 +1,7 @@
 <template>
   <div class="p-3">
     <div v-if="questionnaireLoading || loading">问卷结果加载中…</div>
+    <ResultNotComputed v-else-if="resultNotComputed" />
     <div v-else-if="questionnaireError || statisticsError" class="py-3">
       {{ questionnaireError || statisticsError }}
       <button class="underline ml-2" @click="QuestionnaireDetail(props.q)">重试</button>
@@ -111,6 +112,8 @@ import { voteStart, voteYear } from '@/lib/voteYear'
 import { gql, useLazyQuery } from '@/composables/graphql'
 import type { Query } from '@/composables/graphql'
 import NProgress from 'nprogress'
+import { isResultNotComputedError } from '@/lib/resultErrors'
+import ResultNotComputed from '@/components/ResultNotComputed.vue'
 import type { GraphDataPie, GraphDataRadar, GraphDataSunburst } from '@/lib/Graph'
 import {
   allQuestionnaireIDList,
@@ -131,6 +134,7 @@ const props = defineProps<{
   q: string
 }>()
 
+const resultNotComputed = ref(false)
 const statisticsError = ref<string | null>(null)
 const statisticsReady = ref(false)
 watch(
@@ -240,7 +244,7 @@ watchEffect(() => {
 watchEffect(() => {
   if (result.value) {
     if (result.value.queryQuestionnaire) {
-      if (questionnaireIndex.value) {
+      if (questionnaireIndex.value && !statisticsError.value && !resultNotComputed.value) {
         questionItem.value = buildQuestionnaireResultItems(
           questionnaireIndex.value,
           result.value.queryQuestionnaire.entries
@@ -259,13 +263,18 @@ watchEffect(() => {
     }
   }
 })
-onError((err) => {
+function handleStatisticsError(error: unknown) {
+  loading.value = false
+  NProgress.done()
   statisticsReady.value = false
-  statisticsError.value = err.message
-})
+  resultNotComputed.value = isResultNotComputedError(error)
+  statisticsError.value = resultNotComputed.value ? null : error instanceof Error ? error.message : String(error)
+}
+onError(handleStatisticsError)
 async function QuestionnaireDetail(q: string): Promise<void> {
   if (q === 'NONE') return
   statisticsError.value = null
+  resultNotComputed.value = false
   statisticsReady.value = false
   try {
     await ensureQuestionnaireStructure()
@@ -287,7 +296,12 @@ async function QuestionnaireDetail(q: string): Promise<void> {
       })
     }
     // A cached successful response is also valid when the same filter is retried.
-    if (result.value?.queryQuestionnaire && !statisticsError.value && questionnaireIndex.value) {
+    if (
+      result.value?.queryQuestionnaire &&
+      !statisticsError.value &&
+      !resultNotComputed.value &&
+      questionnaireIndex.value
+    ) {
       questionItem.value = buildQuestionnaireResultItems(
         questionnaireIndex.value,
         result.value.queryQuestionnaire.entries
@@ -295,7 +309,7 @@ async function QuestionnaireDetail(q: string): Promise<void> {
       statisticsReady.value = true
     }
   } catch (error) {
-    statisticsError.value = error instanceof Error ? error.message : String(error)
+    handleStatisticsError(error)
   }
 }
 </script>

@@ -1,5 +1,6 @@
 <template>
-  <div class="mx-1 my-3">
+  <ResultNotComputed v-if="resultNotComputed" />
+  <div v-else class="mx-1 my-3">
     <!-- Overview -->
     <div
       class="mb-0 md:m-5 p-3 space-y-3 bg-white bg-opacity-80 rounded-t md:bg-opacity-0 md:rounded md:flex md:justify-between md:items-center"
@@ -136,16 +137,19 @@
   </div>
   <!-- Advanced Search -->
   <div
+    v-if="!resultNotComputed"
     class="z-49 shadow fixed bottom-10 right-5 bg-gray-50 cursor-pointer p-2 transition-opacity rounded-full dark:bg-gray-800"
     title="筛选"
     @click="openSearch()"
   >
     <div class="i-uil:file-search-alt text-2xl" />
   </div>
-  <AdvancedSearch v-model:open="search" :querymode="true" :cpSearchRange="true" />
+  <AdvancedSearch v-if="!resultNotComputed" v-model:open="search" :querymode="true" :cpSearchRange="true" />
 </template>
 
 <script lang="ts" setup>
+import { useResultError } from '@/composables/resultError'
+import ResultNotComputed from '@/components/ResultNotComputed.vue'
 import { voteStart, voteYear } from '@/lib/voteYear'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
@@ -154,6 +158,8 @@ import type { Query } from '@/composables/graphql'
 import { encodeAdditionalConstraint, getAdditionalConstraintString } from '@/lib/decodeAdditionalConstraint'
 import { toPercentageString } from '@/lib/numberFormat'
 import NProgress from 'nprogress'
+
+const { resultNotComputed, handleResultError } = useResultError()
 
 setSiteTitle('CP部门结果')
 
@@ -379,6 +385,9 @@ watch(additionalConstraint, () => {
       if (!fetchMoreResult) return previousQueryResult
       return fetchMoreResult
     },
+  })?.catch((error) => {
+    queryRankingLoading.value = false
+    handleResultError(error)
   })
 })
 const queryword = computed(() =>
@@ -401,6 +410,9 @@ watch(queryword, () => {
       if (!fetchMoreResult) return previousQueryResult
       return fetchMoreResult
     },
+  })?.catch((error) => {
+    queryRankingLoading.value = false
+    handleResultError(error)
   })
 })
 const GUIMode = computed(() =>
@@ -438,6 +450,9 @@ watch(GUIMode, () => {
       if (!fetchMoreResult) return previousQueryResult
       return fetchMoreResult
     },
+  })?.catch((error) => {
+    queryRankingLoading.value = false
+    handleResultError(error)
   })
 })
 const URLQuery = computed(() => route.query)
@@ -557,10 +572,7 @@ watchEffect(() => {
     }
   }
 })
-queryRankingError((err) => {
-  alert(err.message)
-  console.log(err.message)
-})
+queryRankingError(handleResultError)
 
 const search = ref(false)
 function openSearch() {

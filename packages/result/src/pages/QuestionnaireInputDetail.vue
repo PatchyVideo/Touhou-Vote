@@ -1,6 +1,9 @@
 <template>
   <div v-if="questionnaireLoading || loading" class="p-3">问卷回答加载中…</div>
-  <div v-if="pageError" class="p-3">{{ pageError }} <button class="underline" @click="loadAnswers">重试</button></div>
+  <ResultNotComputed v-else-if="resultNotComputed" />
+  <div v-else-if="pageError" class="p-3">
+    {{ pageError }} <button class="underline" @click="loadAnswers">重试</button>
+  </div>
   <div class="mx-1 my-3">
     <!-- Overview -->
     <div
@@ -52,6 +55,8 @@ import { useRoute } from 'vue-router'
 import { gql, useLazyQuery } from '@/composables/graphql'
 import type { Query } from '@/composables/graphql'
 import NProgress from 'nprogress'
+import { isResultNotComputedError } from '@/lib/resultErrors'
+import ResultNotComputed from '@/components/ResultNotComputed.vue'
 import { ensureQuestionnaireStructure, findQuestionWithQuestionID, questionnaireLoading } from '@/lib/Questionnaire'
 const route = useRoute()
 
@@ -60,6 +65,7 @@ const qid = computed(() =>
 )
 const q = computed(() => String(route.query.q ? (Array.isArray(route.query.q) ? route.query.q[0] : route.query.q) : ''))
 const questionName = ref('问卷回答')
+const resultNotComputed = ref(false)
 const pageError = ref<string | null>(null)
 const answersReady = ref(false)
 const totalAnswers = ref(-1)
@@ -89,6 +95,7 @@ const { result, loading, onError, load, refetch } = useLazyQuery<Query>(
 )
 async function loadAnswers(): Promise<void> {
   pageError.value = null
+  resultNotComputed.value = false
   answersReady.value = false
   try {
     await ensureQuestionnaireStructure()
@@ -103,9 +110,9 @@ async function loadAnswers(): Promise<void> {
     const pending = load(undefined, variables)
     if (pending === false) await refetch(variables)
     else await pending
-    if (!pageError.value) applyAnswers()
+    if (!pageError.value && !resultNotComputed.value) applyAnswers()
   } catch (error) {
-    pageError.value = error instanceof Error ? error.message : String(error)
+    handleAnswersError(error)
   }
 }
 function applyAnswers(): void {
@@ -132,12 +139,16 @@ watchEffect(() => {
   }
 })
 watch(result, () => {
-  if (!pageError.value) applyAnswers()
+  if (!pageError.value && !resultNotComputed.value) applyAnswers()
 })
-onError((error) => {
+function handleAnswersError(error: unknown) {
+  loading.value = false
+  NProgress.done()
   answersReady.value = false
-  pageError.value = error.message
-})
+  resultNotComputed.value = isResultNotComputedError(error)
+  pageError.value = resultNotComputed.value ? null : error instanceof Error ? error.message : String(error)
+}
+onError(handleAnswersError)
 </script>
 <route lang="yaml">
 meta:
