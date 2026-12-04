@@ -27,18 +27,22 @@
             </select></label
           >
           <div class="username-field">
-            <div class="field-label-row">
-              <label for="card-username">卡片用户名</label>
-              <span id="card-username-hint" class="field-hint">最多 20 个字符</span>
+            <div class="card-name-row">
+              <span class="field-hint">卡片昵称</span>
+              <span class="card-name-value">{{ name }}</span>
+              <button type="button" class="card-name-edit" :aria-expanded="editingName" @click="toggleNameEditor">
+                <icon-uil-pen class="w-4 h-4" />
+                {{ editingName ? '收起' : '修改' }}
+              </button>
             </div>
-            <input
-              id="card-username"
-              aria-describedby="card-username-hint"
-              :value="inputName"
-              @input="onInput"
-              @compositionstart="startComposition"
-              @compositionend="finishComposition"
-            />
+            <template v-if="editingName">
+              <label class="field-hint" for="card-username">仅用于本次卡片，不修改账号昵称（最多 20 字）</label>
+              <input id="card-username" v-model="inputName" aria-label="卡片昵称" @keydown.enter="commitName($event)" />
+              <div class="card-name-actions">
+                <button type="button" @click="resetName">使用账号昵称</button>
+                <button type="button" @click="commitName()">完成</button>
+              </div>
+            </template>
           </div>
           <div class="field-label-row">
             <label class="toggle"
@@ -198,19 +202,17 @@ const dataMessage = computed(() =>
 const preferences = ref<CardPreferences>(parsePreferences(null)),
   storageFailed = ref(false),
   inputName = ref(''),
-  composing = ref(false),
+  cardNickname = ref<string>(),
+  editingName = ref(false),
   notice = ref('')
-const name = computed(() => preferences.value.customUsername ?? defaultUsername(user.value))
+const name = computed(() => cardNickname.value ?? defaultUsername(user.value))
 const honmei = computed(() => (selected.value ? states[selected.value].entries.find((e) => e.isHonmei) : undefined))
 const reasonAvailable = computed(() => !!honmei.value?.reason.trim())
-let compositionStartValue = ''
-let cancelledCompositionValue: string | undefined
 watch(
   () => (access.value.status === 'allowed' ? access.value.account : ''),
   (account) => {
-    composing.value = false
-    compositionStartValue = ''
-    cancelledCompositionValue = undefined
+    cardNickname.value = undefined
+    editingName.value = false
     inputName.value = ''
     preferences.value = parsePreferences(null)
     if (account && access.value.status === 'allowed') {
@@ -222,46 +224,30 @@ watch(
   },
   { immediate: true }
 )
-watch(
-  name,
-  (value) => {
-    if (!composing.value) inputName.value = value
-  },
-  { immediate: true }
-)
 function save(patch: Partial<CardPreferences>) {
   if (access.value.status !== 'allowed' || !access.value.account) return
   const saved = writePreferences(access.value.account, patch, localStorage)
   preferences.value = saved.value
   storageFailed.value ||= saved.failed
 }
-function commit(value: string) {
-  save({ customUsername: customUsername(value) })
+function toggleNameEditor(): void {
+  if (editingName.value) {
+    editingName.value = false
+    return
+  }
   inputName.value = name.value
+  editingName.value = true
 }
-function startComposition() {
-  composing.value = true
-  compositionStartValue = inputName.value
+
+function commitName(event?: KeyboardEvent): void {
+  if (event?.isComposing) return
+  cardNickname.value = customUsername(inputName.value)
+  editingName.value = false
 }
-function onInput(event: Event) {
-  inputName.value = (event.target as HTMLInputElement).value
-  if (cancelledCompositionValue === inputName.value) {
-    cancelledCompositionValue = undefined
-    inputName.value = name.value
-    return
-  }
-  cancelledCompositionValue = undefined
-  if (!composing.value) commit(inputName.value)
-}
-function finishComposition(event: CompositionEvent) {
-  composing.value = false
-  const value = (event.target as HTMLInputElement).value
-  if (!event.data && value === compositionStartValue) {
-    cancelledCompositionValue = value
-    inputName.value = name.value
-    return
-  }
-  commit(value)
+
+function resetName(): void {
+  cardNickname.value = undefined
+  editingName.value = false
 }
 function setBoolean(field: 'showReason' | 'showQr', event: Event) {
   save({ [field]: (event.target as HTMLInputElement).checked })
@@ -515,6 +501,36 @@ header::after,
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.card-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-name-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-name-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.editor-form .card-name-edit,
+.editor-form .card-name-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  background: transparent;
+  color: var(--color-accent-600);
+  font-size: 12px;
+  border: 1px solid var(--color-accent-400);
+  border-radius: 6px;
+  flex-shrink: 0;
 }
 .field-label-row {
   display: flex;

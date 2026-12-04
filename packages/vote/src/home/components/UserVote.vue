@@ -19,7 +19,7 @@
               <div class="text-xl truncate">{{ item.title }}</div>
             </div>
             <div class="flex items-center gap-2">
-              <CompleteTag :complete="item.complete()" />
+              <CompleteTag :state="item.state()" />
               <VoteCardExportButton :department="item.department" />
             </div>
             <div class="text-sm">{{ item.desc }}</div>
@@ -40,7 +40,14 @@ import VoteCardExportButton from '@/vote-card/components/VoteCardExportButton.vu
 import { useVoteCardSession } from '@/vote-card/lib/voteCardSession'
 useVoteCardSession()
 import { useRouter } from 'vue-router'
-import { voteCharacterComplete, voteCoupleComplete, voteMusicComplete } from '@/home/lib/user'
+import {
+  characterSubmissionState,
+  coupleSubmissionState,
+  musicSubmissionState,
+  voteCharacterComplete,
+  voteCoupleComplete,
+  voteMusicComplete,
+} from '@/home/lib/user'
 import CompleteTag from '@/home/components/CompleteTag.vue'
 
 const router = useRouter()
@@ -62,7 +69,7 @@ const VoteList = [
     title: '角色部门',
     icon: 'https://image.touhou.ai/i/2026/09/04/6a9a1c884e8d4.png',
     desc: '为喜欢的角色投票',
-    complete: () => voteCharacterComplete.value,
+    state: () => characterSubmissionState.value,
     buttontext: () => (voteCharacterComplete.value ? '修改结果' : '开始投票'),
     buttonFunction: () => voteCharacter(),
   },
@@ -72,7 +79,7 @@ const VoteList = [
     title: '音乐部门',
     icon: 'https://image.touhou.ai/i/2026/09/24/6ab480dd9de47.png',
     desc: '为喜欢的音乐投票',
-    complete: () => voteMusicComplete.value,
+    state: () => musicSubmissionState.value,
     buttontext: () => (voteMusicComplete.value ? '修改结果' : '开始投票'),
     buttonFunction: () => voteMusic(),
   },
@@ -82,7 +89,7 @@ const VoteList = [
     title: 'CP部门',
     icon: 'https://image.touhou.ai/i/2026/10/08/6ac754d10287d.png',
     desc: '为喜欢的角色组合投票',
-    complete: () => voteCoupleComplete.value,
+    state: () => coupleSubmissionState.value,
     buttontext: () => (voteCoupleComplete.value ? '修改结果' : '开始投票'),
     buttonFunction: () => voteCouple(),
   },

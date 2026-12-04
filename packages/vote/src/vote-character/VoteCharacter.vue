@@ -62,18 +62,20 @@
             }}
           </div>
         </div>
-        <div class="innerBox w-full p-1 whitespace-nowrap overflow-x-auto">
-          <transition-group name="characterList" tag="div" class="flex flex-nowrap md:flex-wrap overflow-auto">
+        <div class="innerBox w-full p-1">
+          <transition-group name="characterList" tag="div" class="grid grid-cols-3 auto-rows-fr gap-2 p-1">
             <div
               v-for="(character, index) in charactersVotedWithoutHonmei"
               :key="character.id"
-              class="transition transition-all duration-200 min-w-[calc(33.3%-0.5rem)] max-w-[calc(33.3%-0.5rem)] m-1"
+              class="min-w-0 transition transition-all duration-200"
             >
               <CharacterCard v-model:character="charactersVotedWithoutHonmei[index]" />
             </div>
-            <div
+            <button
               v-if="charactersVotedNumber < CHARACTERVOTENUM"
-              class="baseBoxRoundedShadow min-w-[calc(33.3%-0.5rem)] p-1 pt-5 pb-8 m-1 flex flex-col cursor-pointer"
+              key="add"
+              type="button"
+              class="baseBoxRoundedShadow min-w-0 p-1 pt-5 pb-8 flex flex-col justify-center text-textaccent bg-white opacity-100 hover:bg-accent-color-100"
               @click="
                 () => {
                   characterHonmeiIsSelected = false
@@ -84,8 +86,8 @@
               <div class="w-1/2 aspect-ratio-1/1 mx-auto">
                 <icon-uil-plus class="w-full" />
               </div>
-              <div class="p-1 truncate text-center text-xs md:text-base">添加角色</div>
-            </div>
+              <div class="w-full p-1 truncate text-center text-xs md:text-base">添加角色</div>
+            </button>
           </transition-group>
         </div>
       </div>
@@ -136,6 +138,7 @@
 
 <script lang="ts" setup>
 import { registerVoteDraft } from '@/vote-card/lib/voteDraftBridge'
+import { recordSubmittedVote } from '@/common/lib/voteSubmissionStatus'
 import { resetCharacterDraftMemory } from './lib/voteData'
 import { computed, ref, watch, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
@@ -169,6 +172,7 @@ void loadCharacterVoteObjects().finally(() => {
 })
 const getSubmitCharacterVoteFailed = ref(false)
 
+const readbackToken = voteToken.value
 const {
   result,
   loading: getSubmitCharacterVoteLoading,
@@ -186,7 +190,7 @@ const {
     }
   `,
   () => ({
-    voteToken: voteToken.value,
+    voteToken: readbackToken,
   }),
   {
     fetchPolicy: 'network-only',
@@ -195,7 +199,9 @@ const {
 const resultData = computed(() => result.value?.getSubmitCharacterVote ?? null)
 const existingVoteRestored = ref(false)
 watchEffect(() => {
-  if (voteObjectsSettled.value && !voteObjectsError.value && resultData.value) {
+  if (readbackToken !== voteToken.value || readbackToken !== localStorage.getItem('voteToken')) return
+  if (voteObjectsSettled.value && !voteObjectsError.value && resultData.value && !existingVoteRestored.value) {
+    recordSubmittedVote('role', resultData.value.characters, readbackToken)
     updateVoteCharacters(resultData.value.characters)
     existingVoteRestored.value = true
   }
@@ -243,30 +249,36 @@ const CharacterSubmit = computed<schema.CharacterSubmit[]>(() =>
 )
 const { submitting, run: runVoteSubmit } = useSingleFlightSubmit()
 async function vote(): Promise<void> {
-  await runVoteSubmit(() =>
-    mutate({
+  await runVoteSubmit(async () => {
+    const token = voteToken.value
+    const submittedRows = CharacterSubmit.value.map((row) => ({ ...row }))
+    const result = await mutate({
       content: {
-        voteToken: voteToken.value,
-        characters: CharacterSubmit.value,
+        voteToken: token,
+        characters: submittedRows,
         deviceId: getDeviceId(),
         fillDurationMs: readFillDuration('character'),
         clientEnv: getClientEnv(),
       },
     })
-  )
+    if (token !== voteToken.value) return
+    if (result?.data?.submitCharacterVote !== true) {
+      popMessageText('投票未提交成功，请重试')
+      return
+    }
+    recordSubmittedVote('role', submittedRows, token)
+    voteCharacterComplete.value = true
+    popMessageText('投票成功！')
+    router.push({ path: '/', query: { tab: 1, openList: 'vote', open: 1 } })
+  })
 }
-const { mutate, loading, onDone, onError } = useMutation<Mutation>(
+const { mutate, loading, onError } = useMutation<Mutation>(
   gql`
     mutation ($content: CharacterSubmitGQL!) {
       submitCharacterVote(content: $content)
     }
   `
 )
-onDone((result) => {
-  popMessageText('投票成功！')
-  voteCharacterComplete.value = true
-  router.push({ path: '/', query: { tab: 1, openList: 'vote', open: 1 } })
-})
 onError((error) => {
   if (handleQuestionnaireGateError(error, router)) return
   console.log(error.graphQLErrors?.[0]?.extensions?.error_kind)

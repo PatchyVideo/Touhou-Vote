@@ -1,4 +1,5 @@
 import { ref, watch } from 'vue'
+import { draftRevision } from '@/vote-card/lib/voteDraftBridge'
 import { Doujin, Doujin0 } from '@/vote-doujin/lib/doujin'
 import type { DojinSubmitQuery } from '@/graphql/__generated__/graphql'
 
@@ -7,6 +8,7 @@ export const doujins = ref<Doujin[]>(new Array(5).fill(null).map(() => new Douji
 watch(doujins, setVoteDataDoujins, { deep: true })
 function setVoteDataDoujins(): void {
   localStorage.setItem('doujins', JSON.stringify(doujins.value))
+  draftRevision.value++
 }
 
 export function updateVoteDataDoujins(doujinVoteData: DojinSubmitQuery[]): void {

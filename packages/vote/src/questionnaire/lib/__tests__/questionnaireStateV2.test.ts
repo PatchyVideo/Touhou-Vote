@@ -103,6 +103,7 @@ test('refresh restores edited questionnaires and successful submission only clea
     })
   )
   const saved = ['', '后端已保存', '']
+  let invalidated = false
   const original = globalThis.fetch
   globalThis.fetch = async (url) => {
     if (String(url).endsWith('/structure')) return Response.json(tree)
@@ -114,6 +115,7 @@ test('refresh restores edited questionnaires and successful submission only clea
           active_question_id: (i + 1) * 100,
           selected_option_ids: [],
           input_text: input,
+          invalidated,
         })),
       },
     })
@@ -128,9 +130,11 @@ test('refresh restores edited questionnaires and successful submission only clea
     await refresh()
     assert.deepEqual(answers(), ['', '后端已保存', '旧缓存草稿'])
     assert.equal(state.drafts.value[2].editRevision, null)
+    assert.deepEqual([1, 2, 3].map(state.questionnaireSubmissionState), ['not-started', 'submitted', 'draft'])
 
     state.setInput(1, 10, '刚填的答案')
     state.setInput(2, 20, '')
+    assert.deepEqual([1, 2, 3].map(state.questionnaireSubmissionState), ['draft', 'changed', 'draft'])
     const firstRevision = state.drafts.value[1].editRevision
     assert.equal(typeof firstRevision, 'string')
     state.setInput(1, 10, '刚填的答案')
@@ -143,6 +147,7 @@ test('refresh restores edited questionnaires and successful submission only clea
     state.setInput(1, 10, '等待提交期间的修改')
     for (const answer of submission.answers) saved[answer.questionnaireId - 1] = answer.input
     state.markPaperSubmitted(submission)
+    assert.deepEqual([1, 2, 3].map(state.questionnaireSubmissionState), ['changed', 'not-started', 'submitted'])
     await refresh()
     assert.deepEqual(answers(), ['等待提交期间的修改', '', '旧缓存草稿'])
     assert.equal(typeof state.drafts.value[1].editRevision, 'string')
@@ -152,6 +157,11 @@ test('refresh restores edited questionnaires and successful submission only clea
     saved[2] = '后端更新'
     await refresh()
     assert.deepEqual(answers(), ['等待提交期间的修改', '', '后端更新'])
+    invalidated = true
+    await refresh()
+    assert.deepEqual(answers(), ['等待提交期间的修改', '', '后端更新'])
+    assert.deepEqual([1, 2, 3].map(state.questionnaireSubmissionState), ['draft', 'not-started', 'draft'])
+    assert.equal(state.isQuestionnaireEligibleV2.value, false)
   } finally {
     globalThis.fetch = original
   }

@@ -4,7 +4,31 @@
       v-if="open"
       class="baseBoxRoundedShadow fixed max-h-full top-1/2 mx-auto left-0 right-0 -mt-40 p-4 w-19/20 md:w-100 z-51"
     >
-      <div class="w-full overflow-hidden">
+      <form v-if="pendingLogin" class="space-y-4" :aria-busy="loading" @submit.prevent="finishNickname(newNickname)">
+        <div class="space-y-1">
+          <h2 class="text-lg font-medium">设置昵称</h2>
+          <p class="text-sm">欢迎参加投票！昵称用于个人主页和投票卡片，你也可以之后再修改。</p>
+        </div>
+        <label class="block space-y-1">
+          <span class="text-sm">昵称（选填）</span>
+          <input
+            v-model="newNickname"
+            class="input-border w-full px-4 py-2 bg-transparent focus:outline-none"
+            placeholder="给自己起个昵称"
+            maxlength="30"
+            :disabled="loading"
+          />
+        </label>
+        <p class="text-xs break-all">不填写将使用「{{ pendingDefaultNickname }}」作为昵称。</p>
+        <p v-if="nicknameError" class="text-sm" role="alert">{{ nicknameError }}</p>
+        <button type="submit" class="w-full py-2" :disabled="loading">
+          {{ loading ? '正在保存…' : '开始投票' }}
+        </button>
+        <button type="button" class="nickname-skip w-full py-1 text-sm" :disabled="loading" @click="finishNickname('')">
+          暂时跳过
+        </button>
+      </form>
+      <div v-else class="w-full overflow-hidden">
         <div
           class="w-2/1 flex transform-gpu transition-transform duration-300 space-x-1"
           :class="{ '-translate-x-1/2': useOldSystemLogin }"
@@ -22,6 +46,9 @@
                   v-model="userEmailOrPhoneNum"
                   class="ml-2 w-full bg-transparent focus:outline-none"
                   placeholder="手机号(仅限国内)或邮箱"
+                  autocomplete="username"
+                  autocapitalize="none"
+                  spellcheck="false"
                   type="text"
                   @keypress.enter="
                     () => {
@@ -36,9 +63,12 @@
                   <span class="h-6 w-6"><icon-uil-lock-alt class="inline-block w-6 h-6" /></span>
                   <input
                     ref="codeEl"
-                    v-model="verificationCode"
+                    v-model.trim="verificationCode"
                     class="ml-2 w-full bg-transparent focus:outline-none"
                     placeholder="验证码"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    maxlength="8"
                     type="text"
                     @keypress.enter="login()"
                 /></label>
@@ -140,7 +170,10 @@ import { computed, onUnmounted, ref, shallowRef, watchEffect } from 'vue'
 import { useVModel } from '@vueuse/core'
 import { gql, useMutation } from '@/graphql'
 import type { Mutation } from '@/graphql'
+import type { LoginResult } from '@/graphql/__generated__/graphql'
 import { setUserDataToLocalStorage } from '@/home/lib/user'
+import { fallbackNickname } from '@/home/lib/nickname'
+import { useNicknameUpdate } from '@/home/lib/useNicknameUpdate'
 import { popMessageText } from '@/common/lib/popMessage'
 import { preloadAliyunCaptcha, verifyHuman } from '@/common/lib/aliyunCaptcha'
 import { getDeviceId } from '@/common/lib/deviceId'
@@ -171,9 +204,49 @@ function close(): void {
   open.value = false
 }
 
+const { saveNickname } = useNicknameUpdate()
+const pendingLogin = shallowRef<LoginResult | null>(null)
+const pendingDefaultNickname = ref('')
+const newNickname = ref('')
+const nicknameError = ref('')
+const savingNickname = ref(false)
+
 const loading = computed<boolean>(
-  () => newLoginPhoneNumLoading.value || newLoginEmailLoading.value || oldLoginLoading.value
+  () => newLoginPhoneNumLoading.value || newLoginEmailLoading.value || oldLoginLoading.value || savingNickname.value
 )
+
+function handleVerifiedLogin(login: LoginResult, method: 'phone' | 'email'): void {
+  if (login.user.username?.trim()) {
+    void reloadWithBootstrap(() => setUserDataToLocalStorage(login.user, login.voteToken, login.sessionToken))
+    return
+  }
+  pendingDefaultNickname.value = fallbackNickname(
+    method === 'phone'
+      ? { phone: login.user.phone || userEmailOrPhoneNum.value }
+      : { email: login.user.email || userEmailOrPhoneNum.value }
+  )
+  newNickname.value = ''
+  nicknameError.value = ''
+  pendingLogin.value = login
+}
+
+async function finishNickname(value: string): Promise<void> {
+  const login = pendingLogin.value
+  if (!login || loading.value) return
+  const nickname = value.trim() || pendingDefaultNickname.value
+  savingNickname.value = true
+  nicknameError.value = ''
+  try {
+    await saveNickname(login.sessionToken, nickname)
+    await reloadWithBootstrap(() =>
+      setUserDataToLocalStorage({ ...login.user, username: nickname }, login.voteToken, login.sessionToken)
+    )
+  } catch {
+    nicknameError.value = '昵称保存失败，请重试。'
+  } finally {
+    savingNickname.value = false
+  }
+}
 
 /* Verification Code Login */
 const emailFormat =
@@ -218,6 +291,7 @@ async function verificationCodeGet(): Promise<void> {
   }, 1000)
   if (userType.value === 'phone') getPhoneCode({ phone: userEmailOrPhoneNum.value, captchaVerifyParam })
   else if (userType.value === 'email') getEmailCode({ email: userEmailOrPhoneNum.value, captchaVerifyParam })
+  codeEl.value?.focus()
 }
 watchEffect(() => {
   if (!verificationCodeAvailableTime.value) {
@@ -299,9 +373,7 @@ newLoginPhoneNumDone((result) => {
     popMessageText(verificationCodeError.value)
     return
   }
-  void reloadWithBootstrap(() => {
-    setUserDataToLocalStorage(login.user, login.voteToken, login.sessionToken)
-  })
+  handleVerifiedLogin(login, 'phone')
 })
 newLoginPhoneNumError((error) => {
   if (error.graphQLErrors?.[0]?.extensions?.error_kind === 'INCORRECT_VERIFY_CODE')
@@ -338,15 +410,13 @@ const {
   `
 )
 newLoginEmailDone((result) => {
-  void reloadWithBootstrap(() => {
-    if (result.data?.loginEmail.user && result.data?.loginEmail.voteToken && result.data?.loginEmail.sessionToken) {
-      setUserDataToLocalStorage(
-        result.data.loginEmail.user,
-        result.data.loginEmail.voteToken,
-        result.data.loginEmail.sessionToken
-      )
-    }
-  })
+  const login = result.data?.loginEmail
+  if (!login?.user || !login.voteToken || !login.sessionToken) {
+    verificationCodeError.value = login ? '网络错误！请稍后重试' : '验证码错误或已失效，请重新获取'
+    popMessageText(verificationCodeError.value)
+    return
+  }
+  handleVerifiedLogin(login, 'email')
 })
 newLoginEmailError((error) => {
   if (error.graphQLErrors?.[0]?.extensions?.error_kind === 'INCORRECT_VERIFY_CODE')
@@ -415,6 +485,12 @@ oldLoginError((error) => {
 const codeEl = shallowRef<HTMLInputElement | null>()
 </script>
 <style lang="postcss" scoped>
+.nickname-skip {
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text);
+  text-decoration: underline;
+}
 .loginBox-enter-active,
 .loginBox-leave-active {
   @apply transition-all duration-200;
