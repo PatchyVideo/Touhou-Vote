@@ -174,6 +174,7 @@ void loadMusicVoteObjects().finally(() => {
 })
 const getSubmitMusicVoteFailed = ref(false)
 
+const readbackToken = voteToken.value
 const {
   result,
   loading: getSubmitMusicVoteLoading,
@@ -191,7 +192,7 @@ const {
     }
   `,
   () => ({
-    voteToken: voteToken.value,
+    voteToken: readbackToken,
   }),
   {
     fetchPolicy: 'network-only',
@@ -200,8 +201,9 @@ const {
 const resultData = computed(() => result.value?.getSubmitMusicVote ?? null)
 const existingVoteRestored = ref(false)
 watchEffect(() => {
-  if (voteObjectsSettled.value && !voteObjectsError.value && resultData.value) {
-    recordSubmittedVote('music', resultData.value.music, voteToken.value)
+  if (readbackToken !== voteToken.value || readbackToken !== localStorage.getItem('voteToken')) return
+  if (voteObjectsSettled.value && !voteObjectsError.value && resultData.value && !existingVoteRestored.value) {
+    recordSubmittedVote('music', resultData.value.music, readbackToken)
     updateVoteMusics(resultData.value.music)
     existingVoteRestored.value = true
   }
@@ -255,7 +257,7 @@ async function vote(): Promise<void> {
     const result = await mutate({
       content: {
         voteToken: token,
-        music: submittedRows,
+        musics: submittedRows,
         deviceId: getDeviceId(),
         fillDurationMs: readFillDuration('music'),
         clientEnv: getClientEnv(),

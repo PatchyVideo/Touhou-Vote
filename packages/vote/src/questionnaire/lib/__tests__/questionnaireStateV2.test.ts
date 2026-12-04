@@ -103,6 +103,7 @@ test('refresh restores edited questionnaires and successful submission only clea
     })
   )
   const saved = ['', '后端已保存', '']
+  let invalidated = false
   const original = globalThis.fetch
   globalThis.fetch = async (url) => {
     if (String(url).endsWith('/structure')) return Response.json(tree)
@@ -114,6 +115,7 @@ test('refresh restores edited questionnaires and successful submission only clea
           active_question_id: (i + 1) * 100,
           selected_option_ids: [],
           input_text: input,
+          invalidated,
         })),
       },
     })
@@ -155,6 +157,11 @@ test('refresh restores edited questionnaires and successful submission only clea
     saved[2] = '后端更新'
     await refresh()
     assert.deepEqual(answers(), ['等待提交期间的修改', '', '后端更新'])
+    invalidated = true
+    await refresh()
+    assert.deepEqual(answers(), ['等待提交期间的修改', '', '后端更新'])
+    assert.deepEqual([1, 2, 3].map(state.questionnaireSubmissionState), ['draft', 'not-started', 'draft'])
+    assert.equal(state.isQuestionnaireEligibleV2.value, false)
   } finally {
     globalThis.fetch = original
   }

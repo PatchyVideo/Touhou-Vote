@@ -156,6 +156,7 @@ void loadCharacterVoteObjects().finally(() => {
 })
 const getSubmitCPVoteFailed = ref(false)
 
+const readbackToken = voteToken.value
 const {
   result,
   loading: getSubmitCPVoteLoading,
@@ -176,7 +177,7 @@ const {
     }
   `,
   () => ({
-    voteToken: voteToken.value,
+    voteToken: readbackToken,
   }),
   {
     fetchPolicy: 'network-only',
@@ -185,13 +186,14 @@ const {
 const resultData = computed(() => result.value?.getSubmitCPVote ?? null)
 const existingVoteRestored = ref(false)
 watchEffect(() => {
+  if (readbackToken !== voteToken.value || readbackToken !== localStorage.getItem('voteToken')) return
   if (
     characterVoteObjectsSettled.value &&
     !characterVoteObjectsError.value &&
     resultData.value &&
     !existingVoteRestored.value
   ) {
-    recordSubmittedVote('cp', resultData.value.cps, voteToken.value)
+    recordSubmittedVote('cp', resultData.value.cps, readbackToken)
     updateVotecouple(resultData.value.cps)
     existingVoteRestored.value = true
   }

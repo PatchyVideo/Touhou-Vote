@@ -124,6 +124,7 @@ function openEditDoujin(index = doujinValid.value.length): void {
   editDoujinOpen.value = true
 }
 
+const readbackToken = voteToken.value
 const {
   result,
   loading: getSubmitDojinVoteLoading,
@@ -144,7 +145,7 @@ const {
     }
   `,
   () => ({
-    voteToken: voteToken.value,
+    voteToken: readbackToken,
   }),
   {
     fetchPolicy: 'network-only',
@@ -158,10 +159,13 @@ watchEffect(() => {
   }
 })
 const resultData = computed(() => result.value?.getSubmitDojinVote ?? null)
+const existingVoteRestored = ref(false)
 watchEffect(() => {
-  if (resultData.value) {
-    recordSubmittedVote('doujin', resultData.value.dojins, voteToken.value)
+  if (readbackToken !== voteToken.value || readbackToken !== localStorage.getItem('voteToken')) return
+  if (resultData.value && !existingVoteRestored.value) {
+    recordSubmittedVote('doujin', resultData.value.dojins, readbackToken)
     updateVoteDataDoujins(resultData.value.dojins)
+    existingVoteRestored.value = true
   }
 })
 getSubmitDojinVoteError((err) => {

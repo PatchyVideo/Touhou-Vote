@@ -329,6 +329,7 @@ interface SavedPaperRow {
   active_question_id?: unknown
   selected_option_ids?: unknown
   input_text?: unknown
+  invalidated?: unknown
 }
 
 function buildSavedPaperDrafts(rows: unknown[]): LocalDrafts {
@@ -354,7 +355,10 @@ function buildSavedPaperDrafts(rows: unknown[]): LocalDrafts {
 
 function applyPaperRows(rows: unknown[]): void {
   const restored = buildSavedPaperDrafts(rows)
-  submittedDrafts.value = restored
+  // The backend treats a voided latest batch as having no effective saved answers.
+  // Keep the raw answers as editable drafts so the user can submit them again.
+  const invalidated = rows.some((row) => (row as SavedPaperRow | null)?.invalidated === true)
+  submittedDrafts.value = invalidated ? {} : restored
   submittedKnown.value = true
   for (const questionnaire of questionnaires.value) {
     const id = questionnaire.id

@@ -189,6 +189,11 @@ export function setupCrossTabLoginSync(): () => void {
     if (event.storageArea && event.storageArea !== window.localStorage) return
     if (event.key === null || ['characters', 'musics', 'couples', 'doujins'].includes(event.key)) draftRevision.value++
     if (event.key !== null && !LOGIN_STATE_STORAGE_KEYS.includes(event.key)) return
+    // A different account needs fresh questionnaire progress and vote snapshots, not only a new token.
+    if ((localStorage.getItem('voteToken') || '') !== voteToken.value) {
+      window.location.reload()
+      return
+    }
     syncLoginStateFromStorage()
   }
   window.addEventListener('storage', listener)
