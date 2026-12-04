@@ -62,18 +62,20 @@
             }}
           </div>
         </div>
-        <div class="innerBox w-full p-1 whitespace-nowrap overflow-x-auto">
-          <transition-group name="characterList" tag="div" class="flex flex-nowrap md:flex-wrap overflow-auto">
+        <div class="innerBox w-full p-1">
+          <transition-group name="characterList" tag="div" class="grid grid-cols-3 auto-rows-fr gap-2 p-1">
             <div
               v-for="(character, index) in charactersVotedWithoutHonmei"
               :key="character.id"
-              class="transition transition-all duration-200 min-w-[calc(33.3%-0.5rem)] max-w-[calc(33.3%-0.5rem)] m-1"
+              class="min-w-0 transition transition-all duration-200"
             >
               <CharacterCard v-model:character="charactersVotedWithoutHonmei[index]" />
             </div>
-            <div
+            <button
               v-if="charactersVotedNumber < CHARACTERVOTENUM"
-              class="baseBoxRoundedShadow min-w-[calc(33.3%-0.5rem)] p-1 pt-5 pb-8 m-1 flex flex-col cursor-pointer"
+              key="add"
+              type="button"
+              class="baseBoxRoundedShadow min-w-0 p-1 pt-5 pb-8 flex flex-col justify-center text-textaccent bg-white opacity-100 hover:bg-accent-color-100"
               @click="
                 () => {
                   characterHonmeiIsSelected = false
@@ -84,8 +86,8 @@
               <div class="w-1/2 aspect-ratio-1/1 mx-auto">
                 <icon-uil-plus class="w-full" />
               </div>
-              <div class="p-1 truncate text-center text-xs md:text-base">添加角色</div>
-            </div>
+              <div class="w-full p-1 truncate text-center text-xs md:text-base">添加角色</div>
+            </button>
           </transition-group>
         </div>
       </div>
