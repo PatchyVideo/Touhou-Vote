@@ -19,7 +19,7 @@
         </RouterLink>
         <div>
           <div class="flex items-center gap-2">
-            <CompleteTag :complete="vote.complete.value" /><VoteCardExportButton :department="vote.department" />
+            <CompleteTag :state="vote.state.value" /><VoteCardExportButton :department="vote.department" />
           </div>
           <RouterLink :to="'/vote/' + voteId">
             <h3 class="text-2xl max-w-17ch mt-0.5" v-text="vote.name"></h3>
@@ -35,7 +35,7 @@
 import VoteCardExportButton from '@/vote-card/components/VoteCardExportButton.vue'
 import { useVoteCardSession } from '@/vote-card/lib/voteCardSession'
 useVoteCardSession()
-import { username, voteCharacterComplete, voteCoupleComplete, voteMusicComplete } from '../lib/user'
+import { characterSubmissionState, coupleSubmissionState, musicSubmissionState, username } from '../lib/user'
 import { setSiteTitle } from '@/common/lib/setSiteTitle'
 import CompleteTag from '@/home/components/CompleteTag.vue'
 
@@ -47,21 +47,21 @@ const votes = {
     name: '角色部门',
     desc: '为喜欢的角色投票',
     image: 'https://image.touhou.ai/i/2026/09/04/6a9a1c884e8d4.png',
-    complete: voteCharacterComplete,
+    state: characterSubmissionState,
   },
   music: {
     department: 'music' as const,
     name: '音乐部门',
     desc: '为喜欢的音乐投票',
     image: 'https://image.touhou.ai/i/2026/09/24/6ab480dd9de47.png',
-    complete: voteMusicComplete,
+    state: musicSubmissionState,
   },
   couple: {
     department: 'cp' as const,
     name: 'CP部门',
     desc: '为喜欢的角色组合投票',
     image: 'https://image.touhou.ai/i/2026/10/08/6ac754d10287d.png',
-    complete: voteCoupleComplete,
+    state: coupleSubmissionState,
   },
 }
 </script>

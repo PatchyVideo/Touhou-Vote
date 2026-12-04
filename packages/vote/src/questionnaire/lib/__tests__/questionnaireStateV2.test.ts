@@ -128,9 +128,11 @@ test('refresh restores edited questionnaires and successful submission only clea
     await refresh()
     assert.deepEqual(answers(), ['', '后端已保存', '旧缓存草稿'])
     assert.equal(state.drafts.value[2].editRevision, null)
+    assert.deepEqual([1, 2, 3].map(state.questionnaireSubmissionState), ['not-started', 'submitted', 'draft'])
 
     state.setInput(1, 10, '刚填的答案')
     state.setInput(2, 20, '')
+    assert.deepEqual([1, 2, 3].map(state.questionnaireSubmissionState), ['draft', 'changed', 'draft'])
     const firstRevision = state.drafts.value[1].editRevision
     assert.equal(typeof firstRevision, 'string')
     state.setInput(1, 10, '刚填的答案')
@@ -143,6 +145,7 @@ test('refresh restores edited questionnaires and successful submission only clea
     state.setInput(1, 10, '等待提交期间的修改')
     for (const answer of submission.answers) saved[answer.questionnaireId - 1] = answer.input
     state.markPaperSubmitted(submission)
+    assert.deepEqual([1, 2, 3].map(state.questionnaireSubmissionState), ['changed', 'not-started', 'submitted'])
     await refresh()
     assert.deepEqual(answers(), ['等待提交期间的修改', '', '旧缓存草稿'])
     assert.equal(typeof state.drafts.value[1].editRevision, 'string')

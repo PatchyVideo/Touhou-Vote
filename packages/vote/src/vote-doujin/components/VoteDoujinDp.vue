@@ -8,6 +8,7 @@
         /><template v-else>{{ doujinValid.length }}</template
         >/{{ doujins.length }})
       </h2>
+      <CompleteTag :state="doujinSubmissionState" />
       <span>
         为喜欢的同人作品提名
         <span
@@ -32,12 +33,13 @@
         <div class="text-lg">添加提名</div>
       </div>
       <button
-        :class="{ buttonDisabled: !doujinValid.length || loading }"
+        :class="{ buttonDisabled: !doujinValid.length || loading || submitting }"
+        :disabled="!doujinValid.length || loading || submitting"
         class="inline-block mx-auto px-16 py-2 flex items-center space-x-1 justify-center"
         @click="!doujinValid.length || vote()"
       >
-        <icon-uil-spinner-alt v-if="loading" class="animate-spin" />
-        {{ doujinValid.length ? (loading ? '提交中...' : '提交!') : '请提名至少一个作品哦' }}
+        <icon-uil-spinner-alt v-if="loading || submitting" class="animate-spin" />
+        {{ doujinValid.length ? (loading || submitting ? '提交中...' : '提交!') : '请提名至少一个作品哦' }}
       </button>
     </div>
     <EditDoujin v-model:open="editDoujinOpen" :index="editDoujinIndex" />
@@ -68,8 +70,11 @@
 </template>
 
 <script lang="ts" setup>
+import { hasSavedVote, recordSubmittedVote, refreshVoteSubmissionSnapshots } from '@/common/lib/voteSubmissionStatus'
+import CompleteTag from '@/home/components/CompleteTag.vue'
 import { computed, ref, watchEffect } from 'vue'
 import { useLocalStorage } from '@vueuse/core'
+import { useSingleFlightSubmit } from '@/common/lib/useSingleFlightSubmit'
 import NProgress from 'nprogress'
 import EditDoujin from '@/vote-doujin/components/EditDoujin.vue'
 import DoujinCardDp from '@/vote-doujin/components/DoujinCardDp.vue'
@@ -77,7 +82,7 @@ import { doujins, updateVoteDataDoujins } from '@/vote-doujin/lib/voteData'
 import { doujinValid } from '@/vote-doujin/lib/doujinList'
 import { gql, useMutation, useQuery } from '@/graphql'
 import type { Mutation, Query } from '@/graphql'
-import { voteDoujinComplete, voteToken } from '@/home/lib/user'
+import { doujinSubmissionState, voteDoujinComplete, voteToken } from '@/home/lib/user'
 import { setSiteTitle } from '@/common/lib/setSiteTitle'
 import { popMessageText } from '@/common/lib/popMessage'
 import { getDeviceId } from '@/common/lib/deviceId'
@@ -136,6 +141,7 @@ watchEffect(() => {
 const resultData = computed(() => result.value?.getSubmitDojinVote ?? null)
 watchEffect(() => {
   if (resultData.value) {
+    recordSubmittedVote('doujin', resultData.value.dojins, voteToken.value)
     updateVoteDataDoujins(resultData.value.dojins)
   }
 })
@@ -145,18 +151,41 @@ getSubmitDojinVoteError((err) => {
   else popMessageText('获取投票信息失败！失败原因：' + err.message)
 })
 
+const { submitting, run: runVoteSubmit } = useSingleFlightSubmit()
 async function vote(): Promise<void> {
-  mutate({
-    content: {
-      voteToken: voteToken.value,
-      dojins: doujinValid.value,
-      deviceId: getDeviceId(),
-      fillDurationMs: readFillDuration('doujin'),
-      clientEnv: getClientEnv(),
-    },
+  await runVoteSubmit(async () => {
+    const token = voteToken.value
+    const result = await mutate({
+      content: {
+        voteToken: token,
+        dojins: doujinValid.value.map((row) => ({ ...row })),
+        deviceId: getDeviceId(),
+        fillDurationMs: readFillDuration('doujin'),
+        clientEnv: getClientEnv(),
+      },
+    })
+    if (token !== voteToken.value) return
+    const submitResult = result?.data?.submitDojin
+    if (submitResult) {
+      const parts = [`已提交 ${submitResult.accepted} 条提名，等待人工审核`]
+      if (submitResult.rejected.length) {
+        parts.push(`${submitResult.rejected.length} 条未通过：${submitResult.rejected.map((r) => r.reason).join('；')}`)
+      }
+      if (submitResult.skipped.length) {
+        parts.push(`${submitResult.skipped.length} 条为重复提名，已跳过`)
+      }
+      popMessageText(parts.join('；'))
+    } else {
+      popMessageText('提名未提交成功，请重试')
+      return
+    }
+    const refreshed = await refreshVoteSubmissionSnapshots(token, ['doujin'])
+    if (token !== voteToken.value) return
+    if (refreshed) voteDoujinComplete.value = hasSavedVote('doujin')
+    confirmedNotice.value = false
   })
 }
-const { mutate, loading, onDone, onError } = useMutation<Mutation>(
+const { mutate, loading, onError } = useMutation<Mutation>(
   gql`
     mutation ($content: DojinSubmitGQL!) {
       submitDojin(content: $content) {
@@ -173,23 +202,6 @@ const { mutate, loading, onDone, onError } = useMutation<Mutation>(
     }
   `
 )
-onDone((result) => {
-  const submitResult = result.data?.submitDojin
-  if (submitResult) {
-    const parts = [`已提交 ${submitResult.accepted} 条提名，等待人工审核`]
-    if (submitResult.rejected.length) {
-      parts.push(`${submitResult.rejected.length} 条未通过：${submitResult.rejected.map((r) => r.reason).join('；')}`)
-    }
-    if (submitResult.skipped.length) {
-      parts.push(`${submitResult.skipped.length} 条为重复提名，已跳过`)
-    }
-    popMessageText(parts.join('；'))
-  } else {
-    popMessageText('投票成功！')
-  }
-  voteDoujinComplete.value = true
-  confirmedNotice.value = false
-})
 onError((error) => {
   if (handleQuestionnaireGateError(error, router)) return
   console.log(error.graphQLErrors?.[0]?.extensions?.error_kind)

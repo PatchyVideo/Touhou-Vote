@@ -138,6 +138,7 @@
 
 <script lang="ts" setup>
 import { registerVoteDraft } from '@/vote-card/lib/voteDraftBridge'
+import { recordSubmittedVote } from '@/common/lib/voteSubmissionStatus'
 import { resetMusicDraftMemory } from './lib/voteData'
 import { computed, ref, watch, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
@@ -198,6 +199,7 @@ const resultData = computed(() => result.value?.getSubmitMusicVote ?? null)
 const existingVoteRestored = ref(false)
 watchEffect(() => {
   if (voteObjectsSettled.value && !voteObjectsError.value && resultData.value) {
+    recordSubmittedVote('music', resultData.value.music, voteToken.value)
     updateVoteMusics(resultData.value.music)
     existingVoteRestored.value = true
   }
@@ -245,30 +247,36 @@ const MusicSubmit = computed<schema.MusicSubmit[]>(() =>
 )
 const { submitting, run: runVoteSubmit } = useSingleFlightSubmit()
 async function vote(): Promise<void> {
-  await runVoteSubmit(() =>
-    mutate({
+  await runVoteSubmit(async () => {
+    const token = voteToken.value
+    const submittedRows = MusicSubmit.value.map((row) => ({ ...row }))
+    const result = await mutate({
       content: {
-        voteToken: voteToken.value,
-        musics: MusicSubmit.value,
+        voteToken: token,
+        music: submittedRows,
         deviceId: getDeviceId(),
         fillDurationMs: readFillDuration('music'),
         clientEnv: getClientEnv(),
       },
     })
-  )
+    if (token !== voteToken.value) return
+    if (result?.data?.submitMusicVote !== true) {
+      popMessageText('投票未提交成功，请重试')
+      return
+    }
+    recordSubmittedVote('music', submittedRows, token)
+    voteMusicComplete.value = true
+    popMessageText('投票成功！')
+    router.push({ path: '/', query: { tab: 1, openList: 'vote', open: 1 } })
+  })
 }
-const { mutate, loading, onDone, onError } = useMutation<Mutation>(
+const { mutate, loading, onError } = useMutation<Mutation>(
   gql`
     mutation ($content: MusicSubmitGQL!) {
       submitMusicVote(content: $content)
     }
   `
 )
-onDone((result) => {
-  popMessageText('投票成功！')
-  voteMusicComplete.value = true
-  router.push({ path: '/', query: { tab: 1, openList: 'vote', open: 1 } })
-})
 onError((error) => {
   if (handleQuestionnaireGateError(error, router)) return
   console.log(error.graphQLErrors?.[0]?.extensions?.error_kind)

@@ -1,7 +1,8 @@
 <template>
   <div class="page"></div>
   <div class="flex flex-col gap-4">
-    <div v-if="isQuestionnaireAllDoneV2" class="text-lg">
+    <div v-if="isQuestionnaireSavedAllDoneV2" class="text-lg">已提交的问卷满足投票要求，可以参与投票。</div>
+    <div v-else-if="isQuestionnaireAllDoneV2" class="text-lg">
       当前草稿已满足填写要求，请提交保存后再参与投票。您也可以继续填写其他问卷。
     </div>
     <div v-else class="text-lg">开始投票前，请完成必填问卷，并至少完成一份选填问卷。</div>
@@ -24,7 +25,7 @@
               :src="questionnaireDisplayByKey[questionnaire.key]?.image ?? ''"
             />
             <div>
-              <CompleteTag :complete="isQuestionnaireDoneV2(questionnaire.id)" />
+              <CompleteTag :state="questionnaireSubmissionState(questionnaire.id)" />
               <h3 class="text-2xl max-w-17ch">
                 {{ questionnaire.title }}
               </h3>
@@ -41,7 +42,8 @@
 import { computed } from 'vue'
 import {
   isQuestionnaireAllDoneV2,
-  isQuestionnaireDoneV2,
+  isQuestionnaireSavedAllDoneV2,
+  questionnaireSubmissionState,
   questionnaires,
 } from '@/questionnaire/lib/questionnaireStateV2'
 import { categoryDisplay, questionnaireDisplayByKey } from '@/home/lib/questionnaireNameById'

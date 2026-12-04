@@ -6,7 +6,7 @@ import { isBootstrapping } from './lib/appBootstrap'
 import GlobalMessages from '@/common/components/GlobalMessages.vue'
 import { createApollo, provideClient } from '@/graphql'
 import { checkLoginStatus, isLogin, setupCrossTabLoginSync } from '@/home/lib/user'
-import { isQuestionnaireAllDoneV2, structureError } from '@/questionnaire/lib/questionnaireStateV2'
+import { isQuestionnaireEligibleV2, structureError } from '@/questionnaire/lib/questionnaireStateV2'
 import { voteNotStart } from '@/start-page/lib/voteStart'
 import { voteEnded } from '@/end-page/lib/voteEnded'
 import 'nprogress/css/nprogress.css'
@@ -113,7 +113,8 @@ router.beforeEach(async (to, from, next) => {
   else if (to.path != '/' && !isLogin.value) next({ path: '/' })
   else if (to.meta.availableAfterVoteEnded && voteEnded()) next()
   else if (voteEnded()) next({ path: '/' })
-  else if (to.meta.requireQuestionnaire && !structureError.value && !isQuestionnaireAllDoneV2.value) next({ path: '/' })
+  else if (to.meta.requireQuestionnaire && !structureError.value && !isQuestionnaireEligibleV2.value)
+    next({ path: '/' })
   else next()
 })
 router.afterEach((guard) => {

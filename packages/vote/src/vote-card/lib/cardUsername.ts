@@ -1,4 +1,5 @@
 import { graphemeSegments } from 'unicode-segmenter/grapheme'
+import { displayNickname } from '../../home/lib/nickname'
 export function truncateUsername(value: string): string {
   return Array.from(graphemeSegments(value))
     .slice(0, 20)
@@ -14,6 +15,5 @@ export function defaultUsername(profile: {
   phone?: string | null
   email?: string | null
 }): string {
-  const value = [profile.username, profile.phone?.slice(-4), profile.email, '匿名用户'].find((v) => v?.trim())!
-  return truncateUsername(value)
+  return truncateUsername(displayNickname(profile))
 }
