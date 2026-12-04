@@ -35,7 +35,7 @@
         <!-- eslint-enable vue/no-v-html -->
         <div v-for="item in musicList" v-else :key="item.id" class="baseBoxRoundedShadow p-1 flex">
           <div class="flex-shrink-0 w-1/3 max-w-32">
-            <div class="baseBoxRoundedShadow aspect-ratio-1/1 border border-accent-color-600">
+            <div class="baseBoxRoundedShadow aspect-ratio-1/1 overflow-hidden border border-accent-color-600">
               <img class="object-contain" loading="lazy" :src="item.image ? item.image : MusicImages" />
             </div>
           </div>
