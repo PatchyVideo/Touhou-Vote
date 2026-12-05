@@ -51,3 +51,8 @@ export const palette = {
 } as const
 
 export type Palette = typeof palette
+
+/** Missing or invalid catalog colors keep older backends and drafts compatible. */
+export function representativeColor(value?: string | null): string {
+  return value && /^#[0-9A-Fa-f]{6}$/.test(value) ? value.toUpperCase() : palette.fallback.character
+}

@@ -13,14 +13,11 @@ import {
 } from '@touhou-vote/shared/api/voteObjects'
 import { voteYear } from '@/common/lib/voteYear'
 import { API_PREFIX } from '@/common/lib/apiPrefix'
-import { palette } from '@/theme/colors'
+import { representativeColor } from '@/theme/colors'
 
 // ── 配置 ──────────────────────────────────────────────────────────────────
 const CHARACTER_URL = voteObjectsUrl(`${API_PREFIX}/vote-objects`, 'characters', voteYear)
 const MUSIC_URL = voteObjectsUrl(`${API_PREFIX}/vote-objects`, 'music', voteYear)
-
-// All characters shared one color in the legacy static table; use the theme fallback.
-const DEFAULT_CHARACTER_COLOR = palette.fallback.character
 
 // ── 响应式状态 ───────────────────────────────────────────────────────────
 export const characterGroupsRaw = ref<VoteObjectGroup<VoteObjectItem>[]>([])
@@ -64,7 +61,7 @@ function enrichCharacter(item: VoteObjectItem): Character {
     item.aliases ?? [],
     '',
     item.imageUrl ?? '', // 空 → 组件回退 defaultCharacterImage.png
-    DEFAULT_CHARACTER_COLOR,
+    representativeColor(item.representativeColor),
     '',
     toDate(item.firstAppearance),
     false,

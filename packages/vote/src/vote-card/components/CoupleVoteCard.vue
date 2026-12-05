@@ -1,189 +1,170 @@
 <template>
-  <div class="vote-card-template w-[640px] bg-white p-10 flex flex-col font-sans" style="min-height: 1100px">
-    <div class="card-heading mb-10">
-      <h1 class="break-words text-3xl font-black text-black">
-        {{ title }}
-      </h1>
-      <span class="shrink-0 whitespace-nowrap text-gray-400 text-lg font-bold"> 第{{ year }}回中文东方人气投票 </span>
-    </div>
-
-    <div v-if="honmeiCouple" class="mb-10">
-      <div
-        class="relative rounded-[2rem] p-8 text-white overflow-hidden shadow-lg"
-        :style="{ background: darkenColor(honmeiThemeColor, 0.18) }"
-      >
-        <div
-          class="absolute inset-0 pointer-events-none opacity-40"
-          :style="{
-            background:
-              'radial-gradient(900px 280px at 20% 10%, rgba(255,255,255,.35), transparent 60%), radial-gradient(900px 280px at 80% 0%, rgba(255,255,255,.18), transparent 55%)',
-          }"
-        />
-
-        <div class="absolute top-0 right-0 w-32 h-32 overflow-hidden pointer-events-none">
-          <div
-            class="absolute top-5 -right-12 w-40 h-9 bg-black bg-opacity-30 flex items-center justify-center transform rotate-45 shadow-sm"
-          >
-            <HonmeiBadgeText />
-          </div>
-        </div>
-
-        <div class="flex items-center justify-center gap-6 mb-6">
-          <div
-            v-for="char in honmeiCouple.members"
-            :key="char.memberIndex"
-            class="flex-1 max-w-[160px] flex justify-center"
-          >
-            <div
-              class="relative w-28 h-28 rounded-full overflow-hidden border-4 border-white border-opacity-60 bg-white"
-            >
-              <img :src="char.image" class="w-full h-full object-cover" />
-
-              <div
-                v-if="honmeiCouple.activeIndex === char.memberIndex"
-                class="absolute left-0 right-0 bottom-0 h-[30%] flex items-center justify-center"
-                :style="{
-                  background: honmeiThemeColor,
-                  clipPath: 'ellipse(70% 80% at 50% 100%)',
-                }"
-              >
-                <span class="text-white text-xs font-black tracking-widest">主动</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="text-center mb-6 relative">
-          <h2 class="text-4xl font-black mb-2 text-white">
-            {{ honmeiCouple.members.map((c) => c.name).join(' × ') }}
-          </h2>
-          <p class="text-lg font-bold opacity-90 text-white">
-            {{ honmeiCouple.members.map((c) => (c.works || []).join(' / ')).join(' | ') }}
-          </p>
-        </div>
-
-        <div
-          v-if="showReason && honmeiCouple.reason.trim()"
-          class="pt-5 border-t border-white border-opacity-30 relative"
+  <article class="vote-card-template cp-export-card font-sans">
+    <header class="vote-card-heading">
+      <h1>{{ title }}</h1>
+      <span>第{{ year }}回中文东方人气投票</span>
+    </header>
+    <div class="cp-export-list">
+      <template v-for="cp in entries" :key="cp.slotIndex">
+        <section
+          class="cp-export-pair"
+          :class="{ 'cp-export-honmei': cp.isHonmei }"
+          :style="voteCardColors(cp.members[0]?.color)"
         >
-          <p class="text-xl leading-relaxed opacity-95 break-words whitespace-pre-wrap text-white text-left -mt-1">
-            "{{ honmeiCouple.reason }}"
-          </p>
-        </div>
-      </div>
-    </div>
-
-    <div class="flex flex-col gap-6 mb-16">
-      <div
-        v-for="(cp, cpIndex) in otherCouples"
-        :key="cpIndex"
-        class="rounded-2xl p-5 shadow-md overflow-hidden relative"
-        :style="{ background: darkenColor(cpThemeColor(cp), 0.12) }"
-      >
-        <div
-          class="absolute inset-0 pointer-events-none opacity-35"
-          :style="{
-            background:
-              'radial-gradient(700px 220px at 15% 0%, rgba(255,255,255,.30), transparent 60%), radial-gradient(700px 220px at 90% -10%, rgba(255,255,255,.15), transparent 55%)',
-          }"
-        />
-
-        <div class="relative">
-          <div class="flex items-center justify-center gap-6">
-            <div v-for="char in cp.members" :key="char.memberIndex" class="flex-1 max-w-[170px] flex justify-center">
-              <div
-                class="relative w-20 h-20 rounded-full overflow-hidden border-2 border-white border-opacity-60 bg-white"
-              >
-                <img :src="char.image" class="w-full h-full object-cover" />
-
-                <div
-                  v-if="cp.activeIndex === char.memberIndex"
-                  class="absolute left-0 right-0 bottom-0 h-[32%] flex items-center justify-center"
-                  :style="{
-                    background: cpThemeColor(cp),
-                    clipPath: 'ellipse(70% 80% at 50% 100%)',
-                  }"
-                >
-                  <span class="text-white text-[10px] font-black tracking-widest">主动</span>
+          <template v-if="cp.isHonmei">
+            <span class="vote-card-inner-line" />
+            <div class="vote-card-ribbon"><HonmeiBadgeText small /></div>
+          </template>
+          <div class="cp-export-members" :class="{ 'cp-export-three': cp.members.length === 3 }">
+            <template v-for="(char, index) in cp.members" :key="char.memberIndex">
+              <span v-if="index > 0" class="cp-export-cross">×</span>
+              <div class="cp-export-member" :style="voteCardColors(char.color)">
+                <div class="vote-card-portrait">
+                  <span class="vote-card-diamond" />
+                  <img :src="char.image" :alt="char.name" class="vote-card-image object-contain" />
+                  <span v-if="cp.activeIndex === char.memberIndex" class="cp-export-active">
+                    <svg width="32" height="18" viewBox="0 0 32 18" role="img" aria-label="主动">
+                      <text
+                        x="16"
+                        y="9"
+                        text-anchor="middle"
+                        dominant-baseline="central"
+                        :fill="voteCardColors(char.color)['--vc-on-represent']"
+                        font-size="11"
+                        font-weight="700"
+                        font-family="ui-sans-serif, system-ui, sans-serif"
+                      >
+                        主动
+                      </text>
+                    </svg>
+                  </span>
                 </div>
+                <b>{{ char.name }}</b>
               </div>
-            </div>
+            </template>
           </div>
-
-          <div class="text-center mt-4">
-            <div class="text-xl font-black text-white break-words whitespace-normal px-2 drop-shadow">
-              {{ cp.members.map((c) => c.name).join(' × ') }}
-            </div>
-          </div>
-        </div>
-      </div>
+        </section>
+        <p
+          v-if="cp.isHonmei && showReason && cp.reason.trim()"
+          class="vote-card-reason"
+          :style="voteCardColors(cp.members[0]?.color)"
+        >
+          {{ cp.reason }}
+        </p>
+      </template>
     </div>
-
     <VoteCardFooter :show-qr="showQr" />
-  </div>
+  </article>
 </template>
+
 <script setup lang="ts">
-import { computed } from 'vue'
 import VoteCardFooter from './VoteCardFooter.vue'
 import HonmeiBadgeText from './HonmeiBadgeText.vue'
-import { palette } from '@/theme/colors'
+import { voteCardColors } from '../lib/cardColors'
 import type { CardEntry } from '../lib/types'
-const props = defineProps<{
+import './voteCard.css'
+
+defineProps<{
   entries: CardEntry[]
   title: string
   year: number
   showReason?: boolean
   showQr?: boolean
 }>()
-const honmeiCouple = computed(() => props.entries.find((entry) => entry.isHonmei))
-const otherCouples = computed(() => props.entries.filter((entry) => !entry.isHonmei))
-function darkenColor(input: string | undefined, amount: number) {
-  const fallback = palette.fallback.character
-  const hex = /^#([0-9a-fA-F]{6})$/.exec(input || fallback)?.[1] || fallback.slice(1)
-  return (
-    '#' +
-    [0, 2, 4]
-      .map((i) =>
-        Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - amount))
-          .toString(16)
-          .padStart(2, '0')
-      )
-      .join('')
-  )
-}
-function cpThemeColor(cp: CardEntry) {
-  return cp.members[0]?.color || palette.fallback.character
-}
-const honmeiThemeColor = computed(() =>
-  honmeiCouple.value ? cpThemeColor(honmeiCouple.value) : palette.fallback.character
-)
 </script>
 
 <style scoped>
-.vote-card-template {
-  box-sizing: border-box;
-  overflow-wrap: anywhere;
-  color: var(--color-text);
-}
-.card-heading {
+.cp-export-list {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px 16px;
+  flex-direction: column;
+  gap: 12px;
 }
-.vote-card-template h1 {
-  flex: 0 0 auto;
-  width: max-content;
-  max-width: 100%;
+.cp-export-pair {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 144px;
+  padding: 13px 14px 20px;
+  border: 2px solid var(--vc-pale);
+  border-radius: 15px;
+  background: white;
+  box-shadow: 0 2px 5px rgba(47, 33, 31, 0.075);
+  overflow: hidden;
+}
+.cp-export-honmei {
+  background: var(--vc-represent);
+  border-color: var(--vc-represent);
+  color: var(--vc-on-represent);
+  box-shadow: 0 4px 12px rgba(30, 20, 20, 0.09);
+}
+.cp-export-honmei .vote-card-inner-line {
+  inset: 7px;
+  border-radius: 9px;
+}
+.cp-export-pair .vote-card-ribbon {
+  top: 24px;
+  height: 28px;
+}
+.cp-export-members {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 19px;
+  width: 100%;
+}
+.cp-export-honmei .cp-export-members {
+  padding-right: 8px;
+}
+.cp-export-honmei .cp-export-three {
+  padding-right: 38px;
+  gap: 12px;
+}
+.cp-export-member {
   min-width: 0;
-  margin-right: auto;
+  flex: 0 1 132px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
 }
-.vote-card-template h1 + span {
-  width: auto;
+.cp-export-member .vote-card-portrait {
+  width: 88px;
+  height: 88px;
+}
+.cp-export-member .vote-card-diamond {
+  width: 59px;
+  height: 59px;
+}
+.cp-export-member .vote-card-image {
+  width: 85px;
+  height: 85px;
+}
+.cp-export-member b {
+  font-size: 17px;
+  line-height: 1.3;
+  color: inherit;
+}
+.cp-export-active {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 32px;
+  height: 18px;
+  background: var(--vc-represent);
+  border-radius: 5px 0 0 0;
+}
+.cp-export-cross {
+  font: 700 25px/1 Georgia, serif;
   flex-shrink: 0;
-  text-align: left;
+  color: var(--vc-represent);
+  margin-top: -17px;
 }
-.vote-card-template .relative.rounded-\[2rem\] {
-  padding-top: 72px;
+.cp-export-honmei .cp-export-cross {
+  color: var(--vc-secondary);
+}
+.cp-export-card .vote-card-reason {
+  margin: 0;
 }
 </style>

@@ -6,7 +6,7 @@
       y="18"
       text-anchor="middle"
       dominant-baseline="central"
-      fill="white"
+      fill="#40292c"
       font-weight="900"
       :font-size="small ? 18 : 20"
       :letter-spacing="small ? 2.16 : 4"

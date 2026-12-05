@@ -21,6 +21,8 @@ export interface VoteObjectItem {
   /** 资源类字段（后端 0019） */
   imageUrl: string | null
   aliases: string[]
+  /** 仅 character；旧后端或未配置代表色时可缺省 / null。 */
+  representativeColor?: string | null
   /** 仅 music */
   musicUrl?: string | null
   include?: string[]
