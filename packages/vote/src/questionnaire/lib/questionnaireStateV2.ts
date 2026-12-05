@@ -15,6 +15,7 @@ import {
 import type { QuestionnaireRuntimeV2 } from '@/questionnaire/lib/questionnaireV2Parser'
 import { API_PREFIX } from '@/common/lib/apiPrefix'
 import { createApollo, gql } from '@/graphql'
+import { type SubmissionState, aggregateSubmissionState, resolveSubmissionState } from '@/common/lib/submissionState'
 
 const LOCALSTORAGE_KEY = 'questionnaireDataLocalV2'
 const SESSIONSTORAGE_KEY = 'questionnaireStructureV2'
@@ -75,6 +76,8 @@ export function loadQuestionnaireStructure(force = false): Promise<void> {
 type LocalDraft = QuestionnaireAnswerDraftV2 & { editRevision?: string | null }
 type LocalDrafts = Record<number, LocalDraft>
 export const drafts = ref<LocalDrafts>({})
+const submittedDrafts = ref<LocalDrafts>({})
+const submittedKnown = ref(false)
 let draftSession = 0
 
 function createEmptyDraft(questionnaire: QuestionnaireDefinitionV2): LocalDraft {
@@ -169,6 +172,58 @@ export const isQuestionnaireAllDoneV2 = computed<boolean>(() => {
   return meetsQuestionnaireCompletionPolicy(questionnaires.value, completed)
 })
 
+function hasAnswer(draft: LocalDraft | undefined): boolean {
+  return !!draft?.groups.some((group) => group.selectedOptionIds.length || group.input.trim())
+}
+
+function paperSnapshot(draft: LocalDraft | undefined): string {
+  if (!hasAnswer(draft)) return '[]'
+  return JSON.stringify(
+    draft!.groups.map((group) => ({
+      groupId: group.groupId,
+      activeQuestionId: group.activeQuestionId,
+      selectedOptionIds: [...group.selectedOptionIds].sort((a, b) => a - b),
+      input: group.input,
+    }))
+  )
+}
+
+export function questionnaireSubmissionState(questionnaireId: number): SubmissionState {
+  const draft = drafts.value[questionnaireId]
+  const saved = submittedDrafts.value[questionnaireId]
+  return resolveSubmissionState(
+    paperSnapshot(draft),
+    paperSnapshot(saved),
+    submittedKnown.value ? hasAnswer(saved) : undefined
+  )
+}
+
+export const isQuestionnaireSavedAllDoneV2 = computed(() => {
+  if (!submittedKnown.value) return false
+  const completed = new Set<number>()
+  for (const definition of questionnaires.value) {
+    const saved = submittedDrafts.value[definition.id]
+    if (!saved) continue
+    try {
+      if (parseQuestionnaireRuntimeV2(definition, saved).done) completed.add(definition.id)
+    } catch {
+      // A changed questionnaire definition may make an older saved answer unreadable.
+    }
+  }
+  return meetsQuestionnaireCompletionPolicy(questionnaires.value, completed)
+})
+
+// Known saved answers govern eligibility; retain the existing preliminary rule if readback failed.
+export const isQuestionnaireEligibleV2 = computed(() =>
+  submittedKnown.value ? isQuestionnaireSavedAllDoneV2.value : isQuestionnaireAllDoneV2.value
+)
+export const overallQuestionnaireSubmissionState = computed(() =>
+  aggregateSubmissionState(
+    questionnaires.value.map((definition) => questionnaireSubmissionState(definition.id)),
+    isQuestionnaireSavedAllDoneV2.value
+  )
+)
+
 // 是否第一次完成全部问卷(用于提交成功弹窗的引导文案)
 export const firstCompleteQuestionnaireAll = ref(true)
 
@@ -202,6 +257,8 @@ export function clearQuestionnaireV2LocalData(): void {
   localStorage.removeItem(LOCALSTORAGE_KEY)
   sessionStorage.removeItem(SESSIONSTORAGE_KEY)
   drafts.value = {}
+  submittedDrafts.value = {}
+  submittedKnown.value = false
 }
 
 // ---------------- 提交 / 回填(后端) ----------------
@@ -230,6 +287,16 @@ export function preparePaperSubmission() {
 
 export function markPaperSubmitted(submission: NonNullable<ReturnType<typeof preparePaperSubmission>>): void {
   if (submission.session !== draftSession) return
+  submittedDrafts.value = buildSavedPaperDrafts(
+    submission.answers.map((row) => ({
+      questionnaire_id: row.questionnaireId,
+      group_id: row.groupId,
+      active_question_id: row.activeQuestionId,
+      selected_option_ids: row.selectedOptionIds,
+      input_text: row.input,
+    }))
+  )
+  submittedKnown.value = true
   const stored = loadDraftsFromLocalStorage()
   let storageChanged = false
   for (const [id, revision] of submission.revisions) {
@@ -256,30 +323,48 @@ const GET_PAPER_V2 = gql`
 `
 
 // getPaperV2 返回扁平 snake_case 行,映射回各草稿。
-function applyPaperRows(rows: any[]): void {
-  const restored = new Map<number, LocalDraft>()
-  for (const row of rows) {
-    if (row == null) continue
+interface SavedPaperRow {
+  questionnaire_id?: unknown
+  group_id?: unknown
+  active_question_id?: unknown
+  selected_option_ids?: unknown
+  input_text?: unknown
+  invalidated?: unknown
+}
+
+function buildSavedPaperDrafts(rows: unknown[]): LocalDrafts {
+  const restored: LocalDrafts = {}
+  for (const value of rows) {
+    if (!value || typeof value !== 'object') continue
+    const row = value as SavedPaperRow
     const questionnaireId = Number(row.questionnaire_id)
-    const draft = drafts.value[questionnaireId]
-    if (!draft || typeof draft.editRevision === 'string') continue
-    let candidate = restored.get(questionnaireId)
-    if (!candidate) {
-      candidate = { ...draft, groups: draft.groups.map((group) => ({ ...group })) }
-      restored.set(questionnaireId, candidate)
-    }
+    const definition = questionnaires.value.find((item) => item.id === questionnaireId)
+    if (!definition) continue
+    const candidate = (restored[questionnaireId] ??= createEmptyDraft(definition))
     const groupDraft = candidate.groups.find((group) => group.groupId === Number(row.group_id))
     if (!groupDraft) continue
     if (row.active_question_id != null) groupDraft.activeQuestionId = Number(row.active_question_id)
     groupDraft.selectedOptionIds = Array.isArray(row.selected_option_ids) ? row.selected_option_ids.map(Number) : []
     groupDraft.input = typeof row.input_text === 'string' ? row.input_text : ''
   }
+  for (const definition of questionnaires.value) {
+    if (restored[definition.id]) restored[definition.id] = reconcileDraft(definition, restored[definition.id])
+  }
+  return restored
+}
+
+function applyPaperRows(rows: unknown[]): void {
+  const restored = buildSavedPaperDrafts(rows)
+  // The backend treats a voided latest batch as having no effective saved answers.
+  // Keep the raw answers as editable drafts so the user can submit them again.
+  const invalidated = rows.some((row) => (row as SavedPaperRow | null)?.invalidated === true)
+  submittedDrafts.value = invalidated ? {} : restored
+  submittedKnown.value = true
   for (const questionnaire of questionnaires.value) {
     const id = questionnaire.id
-    const candidate = restored.get(id)
-    if (!candidate) continue
+    const saved = restored[id]
     const local = drafts.value[id]
-    const saved = reconcileDraft(questionnaire, candidate)
+    if (!saved || !local || typeof local.editRevision === 'string') continue
     // 旧缓存没有编辑版本。存在差异时保留本地答案，以免升级时丢失草稿。
     if (local.editRevision === undefined && JSON.stringify(local.groups) !== JSON.stringify(saved.groups)) {
       local.editRevision = newEditRevision()
@@ -303,13 +388,12 @@ export async function restorePaperV2(token: string): Promise<void> {
     })
     if (session !== draftSession) return
     const rows = res.data?.getPaperV2
-    if (Array.isArray(rows) && rows.length > 0) {
-      applyPaperRows(rows)
-      persistDrafts()
-      return
-    }
-    // 后端无数据且本地有草稿 → 保留本地,不再写回
+    if (!Array.isArray(rows)) throw new Error('已提交问卷响应异常')
+    applyPaperRows(rows)
+    persistDrafts()
+    // 后端无数据且本地有草稿时保留本地。
   } catch (err) {
+    if (session === draftSession) submittedKnown.value = false
     console.error('[questionnaireV2] getPaperV2 回填失败,fallback 本地草稿:', err)
   }
 }

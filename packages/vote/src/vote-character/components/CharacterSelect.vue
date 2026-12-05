@@ -21,7 +21,7 @@
         <small>可通过名称、外号、所属作品来搜索，支持部分匹配和拼音匹配</small>
       </div>
 
-      <div class="innerBox flex-grow overflow-y-auto p-2 pr-0 flex flex-col space-y-3">
+      <div class="innerBox flex-grow min-h-0 overflow-y-auto p-2 pr-0 flex flex-col space-y-3">
         <div v-if="!characterHonmeiIsSelected && characterSearchLoading" role="status">正在搜索…</div>
         <div v-else-if="!characterHonmeiIsSelected && characterSearchError" role="alert">
           {{ characterSearchError }}
@@ -58,6 +58,16 @@
           </div>
         </div>
       </div>
+      <div
+        v-if="!characterHonmeiIsSelected"
+        class="flex-shrink-0 flex items-center justify-between gap-3 pt-2 border-t border-accent-color-300"
+      >
+        <span class="text-sm" aria-live="polite">
+          已选 <strong class="text-accent-color-600">{{ selectedCount }}/{{ CHARACTERVOTENUM }}</strong> · 剩余
+          {{ CHARACTERVOTENUM - selectedCount }} 票
+        </span>
+        <button type="button" class="px-4 py-2 text-sm" @click="close()">完成选择</button>
+      </div>
     </div>
   </transition>
   <Mask v-model:open="open" />
@@ -75,12 +85,13 @@ import {
   characterListLeftWithFilter,
   characterSearchError,
   characterSearchLoading,
+  charactersVoted,
   charactersVotedWithoutHonmei,
   keyword,
   order,
   orderOptions,
 } from '@/vote-character/lib/characterList'
-import { characters } from '@/vote-character/lib/voteData'
+import { CHARACTERVOTENUM, characters } from '@/vote-character/lib/voteData'
 import VoteSelect from '@/common/components/VoteSelect.vue'
 import CandidateSearchInput from '@/common/components/CandidateSearchInput.vue'
 import Mask from '@/common/components/Mask.vue'
@@ -105,7 +116,7 @@ const props = defineProps({
 })
 const emit = defineEmits<{
   (event: 'update:open', value: boolean): void
-  (event: 'update:characterSelected', value: string): void
+  (event: 'update:characterSelected', value: Character): void
 }>()
 const { open, characterSelected } = useVModels(props, emit)
 function close(): void {
@@ -120,6 +131,8 @@ watchEffect(() => {
 const loading = ref(false)
 const advancedFilterOpen = ref(false)
 
+const selectedCount = computed(() => charactersVoted.value.length)
+
 const characterList = computed(() =>
   props.characterHonmeiIsSelected ? charactersVotedWithoutHonmei.value : characterListLeftWithFilter.value
 )
@@ -128,14 +141,16 @@ function characterSelect(id: string): void {
   const targetCharacter = props.characterHonmeiIsSelected
     ? charactersVotedWithoutHonmei.value.find((item) => item.id === id)
     : characterListLeftWithFilter.value.find((item) => item.id === id)
-  if (targetCharacter) {
-    if (props.characterHonmeiIsSelected) {
-      characters.value.map((item) => (item.id === id ? (item.honmei = true) : (item.honmei = false)))
-    } else {
-      characterSelected.value = targetCharacter
-    }
+  if (!targetCharacter) return
+  if (props.characterHonmeiIsSelected) {
+    characters.value.map((item) => (item.id === id ? (item.honmei = true) : (item.honmei = false)))
+    close()
+    return
   }
-  close()
+  if (selectedCount.value >= CHARACTERVOTENUM) return
+  characterSelected.value = targetCharacter
+  // Keep the current search/filter open until the user finishes or fills every slot.
+  if (selectedCount.value >= CHARACTERVOTENUM) close()
 }
 </script>
 <style lang="postcss" scoped>

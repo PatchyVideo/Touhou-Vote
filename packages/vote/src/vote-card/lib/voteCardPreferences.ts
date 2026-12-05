@@ -1,7 +1,5 @@
-import { customUsername } from './cardUsername'
 export interface CardPreferences {
   version: 1
-  customUsername?: string
   showReason: boolean
   showQr: boolean
 }
@@ -13,7 +11,6 @@ export function parsePreferences(raw: string | null): CardPreferences {
     if (!value || value.version !== 1) return defaults
     return {
       version: 1,
-      customUsername: typeof value.customUsername === 'string' ? customUsername(value.customUsername) : undefined,
       showReason: typeof value.showReason === 'boolean' ? value.showReason : false,
       showQr: typeof value.showQr === 'boolean' ? value.showQr : true,
     }

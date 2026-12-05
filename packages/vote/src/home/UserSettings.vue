@@ -22,8 +22,8 @@
               <div class="truncate text-sm">{{ '注册于' + createdAt }}</div>
               <div class="space-x-2">
                 <!-- <label class="text-red-600 underline cursor-pointer" @click="">修改头像</label> -->
-                <label class="text-accent-color-600 underline cursor-pointer" @click="updateUsernameOpen = true"
-                  >修改用户名</label
+                <label class="text-accent-color-600 underline cursor-pointer" @click="openUsernameDialog()"
+                  >修改昵称</label
                 >
               </div>
               <div v-if="!voteEnded()" class="text-accent-color-500 text-sm">
@@ -84,13 +84,13 @@
     </div>
   </div>
 
-  <VoteMessageBox v-model:open="updateUsernameOpen" title="修改用户名">
+  <VoteMessageBox v-model:open="updateUsernameOpen" title="修改昵称">
     <div class="space-y-3 py-5">
       <label class="input-border input-border-md flex flex-row py-2 px-4">
         <input
           v-model="newUsername"
           class="w-full bg-transparent rounded focus:outline-none"
-          placeholder="请输入新用户名"
+          placeholder="请输入新昵称"
           maxlength="30"
           @keydown.enter="updateUsername()"
       /></label>
@@ -152,9 +152,12 @@
           <span class="h-6 w-6"><icon-uil-lock-alt class="inline-block w-6 h-6 text-gray-700" /></span>
           <input
             ref="codeEl"
-            v-model="verificationCode"
+            v-model.trim="verificationCode"
             class="ml-2 w-full bg-transparent focus:outline-none"
             placeholder="验证码"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="8"
             type="text"
             @keypress.enter="updatePhoneOrEmail()"
         /></label>
@@ -180,7 +183,8 @@
 
 <script lang="ts" setup>
 import { computed, ref, shallowRef, watchEffect } from 'vue'
-import { createdAt, deleteUserData, sessionToken, user, username } from '@/home/lib/user'
+import { createdAt, deleteUserData, sessionToken, updateLocalNickname, user, username } from '@/home/lib/user'
+import { useNicknameUpdate } from '@/home/lib/useNicknameUpdate'
 import { gql, useMutation } from '@/graphql'
 import type { Mutation } from '@/graphql'
 import VoteMessageBox from '@/common/components/VoteMessageBox.vue'
@@ -196,42 +200,33 @@ const loading = computed<boolean>(
     newLoginPhoneLoading.value || updateEmailLoading.value || updatePasswordLoading.value || updateUsernameLoading.value
 )
 
-/* Change username*/
+/* Change nickname */
 const updateUsernameOpen = ref(false)
 const newUsername = ref('')
-function updateUsername(): void {
+const { saveNickname, loading: updateUsernameLoading } = useNicknameUpdate()
+
+function openUsernameDialog(): void {
+  newUsername.value = username.value
+  updateUsernameOpen.value = true
+}
+
+async function updateUsername(): Promise<void> {
   if (updateUsernameLoading.value) return
-  if (newUsername.value === '') {
-    popMessageText('请输入新用户名！')
+  const nickname = newUsername.value.trim()
+  if (!nickname) {
+    popMessageText('请输入新昵称！')
     return
   }
-  updateUsernameMutate({
-    userToken: sessionToken.value,
-    newNickname: newUsername.value,
-  })
+  const session = sessionToken.value
+  try {
+    await saveNickname(session, nickname)
+    if (!updateLocalNickname(nickname, session)) return
+    updateUsernameOpen.value = false
+    popMessageText('昵称修改成功！')
+  } catch {
+    popMessageText('昵称修改失败，请稍后重试！')
+  }
 }
-const {
-  mutate: updateUsernameMutate,
-  loading: updateUsernameLoading,
-  onDone: updateUsernameDone,
-  onError: updateUsernameError,
-} = useMutation<Mutation>(
-  gql`
-    mutation ($userToken: String!, $newNickname: String!) {
-      updateNickname(userToken: $userToken, newNickname: $newNickname)
-    }
-  `
-)
-updateUsernameDone((result) => {
-  popMessageText('修改成功,请重新登录！')
-  logout()
-})
-updateUsernameError((error) => {
-  console.log(error.graphQLErrors?.[0]?.extensions?.error_kind)
-  if (error.graphQLErrors?.[0]?.extensions?.error_kind === 'REQUEST_TOO_FREQUENT') popMessageText('请求过于频繁！')
-  else popMessageText('修改用户名失败，原因：' + error.graphQLErrors?.[0]?.extensions?.human_readable_message)
-  updateUsernameOpen.value = false
-})
 
 /* Change password */
 const changePasswordOpen = ref(false)
@@ -335,6 +330,7 @@ async function verificationCodeGet(): Promise<void> {
   }, 1000)
   if (changeType.value === 'phone') getPhoneCode({ phone: newEmailOrPhone.value, captchaVerifyParam })
   else if (changeType.value === 'email') getEmailCode({ email: newEmailOrPhone.value, captchaVerifyParam })
+  codeEl.value?.focus()
 }
 watchEffect(() => {
   if (!verificationCodeAvailableTime.value) {

@@ -123,6 +123,7 @@
 
 <script lang="ts" setup>
 import { registerVoteDraft } from '@/vote-card/lib/voteDraftBridge'
+import { recordSubmittedVote } from '@/common/lib/voteSubmissionStatus'
 import { resetCoupleDraftMemory } from './lib/voteData'
 import { computed, ref, watch, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
@@ -155,6 +156,7 @@ void loadCharacterVoteObjects().finally(() => {
 })
 const getSubmitCPVoteFailed = ref(false)
 
+const readbackToken = voteToken.value
 const {
   result,
   loading: getSubmitCPVoteLoading,
@@ -175,7 +177,7 @@ const {
     }
   `,
   () => ({
-    voteToken: voteToken.value,
+    voteToken: readbackToken,
   }),
   {
     fetchPolicy: 'network-only',
@@ -184,12 +186,14 @@ const {
 const resultData = computed(() => result.value?.getSubmitCPVote ?? null)
 const existingVoteRestored = ref(false)
 watchEffect(() => {
+  if (readbackToken !== voteToken.value || readbackToken !== localStorage.getItem('voteToken')) return
   if (
     characterVoteObjectsSettled.value &&
     !characterVoteObjectsError.value &&
     resultData.value &&
     !existingVoteRestored.value
   ) {
+    recordSubmittedVote('cp', resultData.value.cps, readbackToken)
     updateVotecouple(resultData.value.cps)
     existingVoteRestored.value = true
   }
@@ -321,30 +325,36 @@ const CPSubmit = computed<schema.CpSubmit[]>(() =>
 const router = useRouter()
 const { submitting, run: runVoteSubmit } = useSingleFlightSubmit()
 async function vote(): Promise<void> {
-  await runVoteSubmit(() =>
-    mutate({
+  await runVoteSubmit(async () => {
+    const token = voteToken.value
+    const submittedRows = CPSubmit.value.map((row) => ({ ...row }))
+    const result = await mutate({
       content: {
-        voteToken: voteToken.value,
-        cps: CPSubmit.value,
+        voteToken: token,
+        cps: submittedRows,
         deviceId: getDeviceId(),
         fillDurationMs: readFillDuration('cp'),
         clientEnv: getClientEnv(),
       },
     })
-  )
+    if (token !== voteToken.value) return
+    if (result?.data?.submitCPVote !== true) {
+      popMessageText('投票未提交成功，请重试')
+      return
+    }
+    recordSubmittedVote('cp', submittedRows, token)
+    voteCoupleComplete.value = true
+    popMessageText('投票成功！')
+    router.push({ path: '/', query: { tab: 1, openList: 'vote', open: 1 } })
+  })
 }
-const { mutate, loading, onDone, onError } = useMutation<Mutation>(
+const { mutate, loading, onError } = useMutation<Mutation>(
   gql`
     mutation ($content: CPSubmitGQL!) {
       submitCPVote(content: $content)
     }
   `
 )
-onDone((result) => {
-  popMessageText('投票成功！')
-  voteCoupleComplete.value = true
-  router.push({ path: '/', query: { tab: 1, openList: 'vote', open: 1 } })
-})
 onError((error) => {
   if (handleQuestionnaireGateError(error, router)) return
   console.log(error.graphQLErrors?.[0]?.extensions)

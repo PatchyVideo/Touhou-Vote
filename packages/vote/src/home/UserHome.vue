@@ -74,7 +74,7 @@
               <div class="w-full space-y-0.5">
                 <div class="w-full flex items-center space-x-2">
                   <div class="text-xl truncate">{{ item.title }}</div>
-                  <CompleteTag :complete="item.complete()" />
+                  <CompleteTag :state="item.state()" />
                 </div>
                 <div class="text-sm">{{ item.desc }}</div>
               </div>
@@ -85,7 +85,23 @@
               </div>
             </div>
           </div>
-          <Copyright copyright-type="absolute" />
+          <button
+            type="button"
+            class="home-share-entry mobile-share-entry w-full"
+            :disabled="!hasShareableVote"
+            @click="openVoteCard"
+          >
+            <icon-uil-image-download class="w-6 h-6 flex-shrink-0" aria-hidden="true" />
+            <span class="text-left flex-1 min-w-0">
+              <span class="block text-base font-medium">分享我的投票</span>
+              <span class="block text-xs share-description">{{
+                hasShareableVote ? '将已完成的投票生成分享卡片' : '完成角色、音乐或CP任一部门后即可分享'
+              }}</span>
+            </span>
+            <span v-if="hasShareableVote" class="share-status">可生成</span>
+            <icon-uil-angle-right-b class="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+          </button>
+          <Copyright />
         </div>
         <div class="w-1/2">
           <Component
@@ -112,37 +128,52 @@
     >
     <!-- Left Nav -->
     <div
-      class="grid grid-rows-3 grid-flow-col h-full text-lg lg:text-xl xl:text-2xl transition-all ease-in-out duration-600"
+      class="flex flex-col h-full text-lg lg:text-xl xl:text-2xl transition-all ease-in-out duration-600"
       :class="dpCollapseNav ? 'w-[calc(4ch)]' : 'w-[min(calc(30vh-4rem),calc(256px+1rem))]'"
-      role="tablist"
-      tabindex="0"
     >
-      <RouterLink
-        v-for="(tab, index) in TabList"
-        :key="tab.type"
-        class="flex flex-col justify-center items-center py-4 rounded-l-xl border-r-0 border-2 transform focus-visible:-translate-x-0.5 transition-transform"
-        :class="
-          dpActiveTab === index
-            ? 'bg-white border-accent-color-600 text-accent-color-700 shadow'
-            : 'bg-accent-color-100 bg-opacity-60 border-accent-color-200 cursor-pointer border-r-2'
-        "
-        :to="{ path: '/', query: { tab: index } }"
-        role="tab"
+      <div class="grid grid-rows-3 grid-flow-col flex-1 min-h-0" role="tablist" tabindex="0">
+        <RouterLink
+          v-for="(tab, index) in TabList"
+          :key="tab.type"
+          class="flex flex-col justify-center items-center py-4 rounded-l-xl border-r-0 border-2 transform focus-visible:-translate-x-0.5 transition-transform"
+          :class="
+            !cardEditor && dpActiveTab === index
+              ? 'bg-white border-accent-color-600 text-accent-color-700 shadow'
+              : 'bg-accent-color-100 bg-opacity-60 border-accent-color-200 cursor-pointer border-r-2'
+          "
+          :to="{ path: '/', query: { tab: index } }"
+          role="tab"
+        >
+          <div class="flex items-center justify-center w-[150px] max-w-full min-h-0 aspect-square">
+            <img class="w-full h-full object-contain" :src="tab.icon" />
+          </div>
+          <CompleteTag
+            class="text-xs flex-shrink-0"
+            :class="dpCollapseNav ? 'origin-center scale-90' : ''"
+            :state="tab.state()"
+            :compact="dpCollapseNav"
+          />
+          <div
+            class="mx-auto text-center transition-all ease-in-out duration-600"
+            :class="dpCollapseNav ? 'w-3ch' : 'w-auto'"
+            v-text="tab.title"
+          ></div>
+        </RouterLink>
+      </div>
+      <button
+        type="button"
+        class="home-share-entry desktop-share-entry"
+        :class="{ 'share-entry-active': cardEditor, 'share-entry-collapsed': dpCollapseNav }"
+        :disabled="!hasShareableVote"
+        :title="hasShareableVote ? '分享我的投票' : '完成角色、音乐或CP任一部门后即可分享'"
+        :aria-label="hasShareableVote ? '分享我的投票' : '分享我的投票，完成任一投票部门后即可分享'"
+        :aria-current="cardEditor ? 'page' : undefined"
+        @click="openVoteCard"
       >
-        <div class="flex items-center justify-center w-[150px] max-w-full min-h-0 aspect-square">
-          <img class="w-full h-full object-contain" :src="tab.icon" />
-        </div>
-        <CompleteTag
-          class="text-xs flex-shrink-0"
-          :class="dpCollapseNav ? 'origin-center scale-90' : ''"
-          :complete="tab.complete()"
-        />
-        <div
-          class="mx-auto text-center transition-all ease-in-out duration-600"
-          :class="dpCollapseNav ? 'w-3ch' : 'w-auto'"
-          v-text="tab.title"
-        ></div>
-      </RouterLink>
+        <icon-uil-image-download class="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+        <span class="text-xs font-medium leading-tight">{{ dpCollapseNav ? '分享' : '分享我的投票' }}</span>
+        <icon-uil-angle-right-b v-if="!dpCollapseNav" class="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+      </button>
     </div>
     <!-- Content Box -->
     <div class="absolute top-4 bottom-4 left-4 right-4 flex flex-nowrap pointer-events-none">
@@ -242,14 +273,19 @@ import Copyright from '@/common/components/Copyright.vue'
 import Mask from '@/common/components/Mask.vue'
 import { screenSizes } from '@/tailwindcss'
 import {
+  allVoteSubmissionState,
   deleteUserData,
+  doujinSubmissionState,
   username,
   voteCharacterComplete,
   voteCoupleComplete,
   voteDoujinComplete,
   voteMusicComplete,
 } from '@/home/lib/user'
-import { isQuestionnaireAllDoneV2 as IsQuestionnaireAllDone } from '@/questionnaire/lib/questionnaireStateV2'
+import {
+  isQuestionnaireEligibleV2 as IsQuestionnaireAllDone,
+  overallQuestionnaireSubmissionState,
+} from '@/questionnaire/lib/questionnaireStateV2'
 import { popConfirmText } from '@/common/lib/popMessage'
 import { setSiteTitle } from '@/common/lib/setSiteTitle'
 import { voteYear } from '@/common/lib/voteYear'
@@ -259,13 +295,20 @@ setSiteTitle(String(username.value))
 const route = useRoute()
 const router = useRouter()
 
+const hasShareableVote = computed(
+  () => voteCharacterComplete.value || voteMusicComplete.value || voteCoupleComplete.value
+)
+function openVoteCard(): void {
+  if (hasShareableVote.value && !props.cardEditor) void router.push({ path: '/vote-card' })
+}
+
 const TabList = [
   {
     type: 'questionnaire',
     title: '填写问卷',
     icon: 'https://image.touhou.ai/i/2026/09/14/6aa7469a4fcd0.png',
     desc: '投票之前请先完成调查问卷哦',
-    complete: () => IsQuestionnaireAllDone.value,
+    state: () => overallQuestionnaireSubmissionState.value,
     buttonText: () => (IsQuestionnaireAllDone.value ? '修改问卷' : '开始填写'),
     buttonDisabled: () => false,
     buttonFunction: () => systemListOpen('questionnaire'),
@@ -276,7 +319,7 @@ const TabList = [
     title: '参与投票',
     icon: 'https://image.touhou.ai/i/2026/08/25/6a8da841bd525.png',
     desc: '为您喜爱的角色/曲目/CP投上一票吧！',
-    complete: () => voteCharacterComplete.value && voteMusicComplete.value && voteCoupleComplete.value,
+    state: () => allVoteSubmissionState.value,
     buttonText: () =>
       IsQuestionnaireAllDone.value
         ? voteCharacterComplete.value && voteMusicComplete.value && voteCoupleComplete.value
@@ -292,7 +335,7 @@ const TabList = [
     title: '作品提名',
     icon: 'https://image.touhou.ai/i/2026/11/22/6b02f47e93eae.png',
     desc: '为自己喜爱的同人作品提名！',
-    complete: () => voteDoujinComplete.value,
+    state: () => doujinSubmissionState.value,
     buttonDisabled: () => !IsQuestionnaireAllDone.value,
     buttonText: () =>
       IsQuestionnaireAllDone.value ? (voteDoujinComplete.value ? '修改提名' : '前往提名') : '请先填写问卷哦',
@@ -385,6 +428,56 @@ const dpCollapseNav = ref(screenSizes['<xl'])
 </script>
 
 <style lang="postcss" scoped>
+.home-share-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--color-surface);
+  color: var(--color-accent-600);
+  border: 1px solid var(--color-accent-300);
+  box-shadow: none;
+  opacity: 1;
+}
+.home-share-entry:hover:not(:disabled),
+.home-share-entry.share-entry-active {
+  background: var(--color-accent-100);
+  border-color: var(--color-accent-600);
+}
+.home-share-entry:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  color: var(--color-text-muted);
+}
+.mobile-share-entry {
+  border-radius: 10px;
+  min-height: 58px;
+  padding: 10px 12px;
+}
+.share-description {
+  color: var(--color-text-muted);
+}
+.share-status {
+  background: var(--color-accent-100);
+  color: var(--color-accent-700);
+  border-radius: 4px;
+  padding: 2px 5px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.desktop-share-entry {
+  flex-shrink: 0;
+  justify-content: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 6px 4px;
+  margin-top: 8px;
+  border-radius: 8px 0 0 8px;
+}
+.desktop-share-entry.share-entry-collapsed {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 48px;
+}
 .card-content-panel {
   min-height: 0;
 }

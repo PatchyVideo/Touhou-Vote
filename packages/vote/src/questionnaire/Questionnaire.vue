@@ -7,6 +7,7 @@
         <div class="font-medium">
           {{ questionnaireName }}
         </div>
+        <CompleteTag :state="questionnaireSubmissionState(questionnaireIdParam)" class="ml-2 flex-shrink-0" />
       </div>
       <div
         v-if="screenSizes['<lg']"
@@ -107,7 +108,7 @@
 
   <VoteMessageBox v-model:open="submitCompleteMessageBoxOpen" title="提交成功！">
     <div class="p-2 space-y-2">
-      <div v-if="isQuestionnaireAllDoneV2 && firstCompleteQuestionnaireAll">
+      <div v-if="isQuestionnaireSavedAllDoneV2 && firstCompleteQuestionnaireAll">
         <div>感谢您完成了调查问卷的填写！您可以进行投票了！</div>
         <div>您是希望进行投票，还是继续填写/修改其他问卷呢？</div>
         <div>可以通过页面顶部的下拉菜单快速切换问卷或问题。</div>
@@ -120,9 +121,9 @@
       <div class="flex justify-between space-x-2">
         <button
           class="w-1/2 py-1 text-sm md:text-base"
-          @click="backHome(isQuestionnaireAllDoneV2 && firstCompleteQuestionnaireAll)"
+          @click="backHome(isQuestionnaireSavedAllDoneV2 && firstCompleteQuestionnaireAll)"
         >
-          {{ isQuestionnaireAllDoneV2 && firstCompleteQuestionnaireAll ? '去投票！' : '休息一下，返回主页面' }}
+          {{ isQuestionnaireSavedAllDoneV2 && firstCompleteQuestionnaireAll ? '去投票！' : '休息一下，返回主页面' }}
         </button>
         <button class="w-1/2 py-1 text-sm md:text-base" @click="continueEdit()">我还想继续填写/修改问卷！</button>
       </div>
@@ -132,14 +133,16 @@
 
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue'
+import CompleteTag from '@/home/components/CompleteTag.vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   firstCompleteQuestionnaireAll,
   getRuntime,
-  isQuestionnaireAllDoneV2,
+  isQuestionnaireSavedAllDoneV2,
   loadQuestionnaireStructure,
   markPaperSubmitted,
   preparePaperSubmission,
+  questionnaireSubmissionState,
   questionnaires,
   setInput,
   structureError,

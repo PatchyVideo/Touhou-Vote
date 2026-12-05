@@ -19,7 +19,7 @@
 
       <div v-if="!musicHonmeiIsSelected"><small>可通过名称、所属作品来搜索，支持部分匹配和拼音匹配。</small></div>
 
-      <div class="innerBox flex-grow overflow-y-auto p-2 pr-0 flex flex-col space-y-3">
+      <div class="innerBox flex-grow min-h-0 overflow-y-auto p-2 pr-0 flex flex-col space-y-3">
         <div v-if="!musicHonmeiIsSelected && musicSearchLoading" role="status">正在搜索…</div>
         <div v-else-if="!musicHonmeiIsSelected && musicSearchError" role="alert">{{ musicSearchError }}</div>
         <!-- eslint-disable vue/no-v-html -->
@@ -35,7 +35,7 @@
         <!-- eslint-enable vue/no-v-html -->
         <div v-for="item in musicList" v-else :key="item.id" class="baseBoxRoundedShadow p-1 flex">
           <div class="flex-shrink-0 w-1/3 max-w-32">
-            <div class="baseBoxRoundedShadow aspect-ratio-1/1 border border-accent-color-600">
+            <div class="baseBoxRoundedShadow aspect-ratio-1/1 overflow-hidden border border-accent-color-600">
               <img class="object-contain" loading="lazy" :src="item.image ? item.image : MusicImages" />
             </div>
           </div>
@@ -77,6 +77,16 @@
           </div>
         </div>
       </div>
+      <div
+        v-if="!musicHonmeiIsSelected"
+        class="flex-shrink-0 flex items-center justify-between gap-3 pt-2 border-t border-accent-color-300"
+      >
+        <span class="text-sm" aria-live="polite">
+          已选 <strong class="text-accent-color-600">{{ selectedCount }}/{{ MUSICVOTENUM }}</strong> · 剩余
+          {{ MUSICVOTENUM - selectedCount }} 票
+        </span>
+        <button type="button" class="px-4 py-2 text-sm" @click="close()">完成选择</button>
+      </div>
     </div>
   </transition>
   <Mask v-model:open="open" />
@@ -96,11 +106,12 @@ import {
   musicListLeftWithFilter,
   musicSearchError,
   musicSearchLoading,
+  musicsVoted,
   musicsVotedWithoutHonmei,
   order,
   orderOptions,
 } from '@/vote-music/lib/musicList'
-import { musics } from '@/vote-music/lib/voteData'
+import { MUSICVOTENUM, musics } from '@/vote-music/lib/voteData'
 import VoteSelect from '@/common/components/VoteSelect.vue'
 import Mask from '@/common/components/Mask.vue'
 import CandidateSearchInput from '@/common/components/CandidateSearchInput.vue'
@@ -126,7 +137,7 @@ const props = defineProps({
 })
 const emit = defineEmits<{
   (event: 'update:open', value: boolean): void
-  (event: 'update:musicSelected', value: string): void
+  (event: 'update:musicSelected', value: Music): void
 }>()
 const { open, musicSelected } = useVModels(props, emit)
 function close(): void {
@@ -141,6 +152,8 @@ watchEffect(() => {
 const loading = ref(false)
 const advancedFilterOpen = ref(false)
 
+const selectedCount = computed(() => musicsVoted.value.length)
+
 const musicList = computed(() =>
   props.musicHonmeiIsSelected ? musicsVotedWithoutHonmei.value : musicListLeftWithFilter.value
 )
@@ -149,14 +162,16 @@ function musicSelect(id: string): void {
   const targetMusic = props.musicHonmeiIsSelected
     ? musicsVotedWithoutHonmei.value.find((item) => item.id === id)
     : musicListLeftWithFilter.value.find((item) => item.id === id)
-  if (targetMusic) {
-    if (props.musicHonmeiIsSelected) {
-      musics.value.map((item) => (item.id === id ? (item.honmei = true) : (item.honmei = false)))
-    } else {
-      musicSelected.value = targetMusic
-    }
+  if (!targetMusic) return
+  if (props.musicHonmeiIsSelected) {
+    musics.value.map((item) => (item.id === id ? (item.honmei = true) : (item.honmei = false)))
+    close()
+    return
   }
-  close()
+  if (selectedCount.value >= MUSICVOTENUM) return
+  musicSelected.value = targetMusic
+  // Keep the current search/filter open until the user finishes or fills every slot.
+  if (selectedCount.value >= MUSICVOTENUM) close()
 }
 
 const audio = ref(new Audio())

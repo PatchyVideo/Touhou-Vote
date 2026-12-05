@@ -1,11 +1,20 @@
 import { computed, ref } from 'vue'
-import type { Voter } from '@/graphql/__generated__/graphql'
+import type { VoterFe as Voter } from '@/graphql/__generated__/graphql'
 import {
   clearQuestionnaireV2LocalData,
   loadQuestionnaireStructure,
   restorePaperV2,
 } from '@/questionnaire/lib/questionnaireStateV2'
 import { API_PREFIX } from '@/common/lib/apiPrefix'
+import { displayNickname } from './nickname'
+import {
+  clearVoteSubmissionStatus,
+  refreshVoteSubmissionSnapshots,
+  sectionsNeedingSnapshot,
+  voteSubmissionState,
+} from '@/common/lib/voteSubmissionStatus'
+import { aggregateSubmissionState } from '@/common/lib/submissionState'
+import { draftRevision } from '@/vote-card/lib/voteDraftBridge'
 
 export function createDefaultVoter(): Voter {
   return {
@@ -16,20 +25,14 @@ export function createDefaultVoter(): Voter {
     email: null,
     patchyvideo: false,
     thbwiki: false,
-    __typename: 'Voter',
+    __typename: 'VoterFE',
     createdAt: new Date(),
   }
 }
 
 export const user = ref<Voter>(createDefaultVoter())
 
-export const username = computed(() => {
-  const defaultUser = createDefaultVoter()
-  if (user.value.username != defaultUser.username) return user.value.username
-  else if (user.value.phone != defaultUser.phone) return user.value.phone?.slice(-4)
-  else if (user.value.email != defaultUser.email) return user.value.email
-  else return defaultUser.username
-})
+export const username = computed(() => displayNickname(user.value))
 
 export const createdAt = computed(() => {
   const reg = /^\d+-\d+-\d+/
@@ -88,6 +91,16 @@ export const voteCharacterComplete = ref(false)
 export const voteMusicComplete = ref(false)
 export const voteCoupleComplete = ref(false)
 export const voteDoujinComplete = ref(false)
+export const characterSubmissionState = computed(() => voteSubmissionState('role', voteCharacterComplete.value))
+export const musicSubmissionState = computed(() => voteSubmissionState('music', voteMusicComplete.value))
+export const coupleSubmissionState = computed(() => voteSubmissionState('cp', voteCoupleComplete.value))
+export const doujinSubmissionState = computed(() => voteSubmissionState('doujin', voteDoujinComplete.value))
+export const allVoteSubmissionState = computed(() =>
+  aggregateSubmissionState(
+    [characterSubmissionState.value, musicSubmissionState.value, coupleSubmissionState.value],
+    voteCharacterComplete.value && voteMusicComplete.value && voteCoupleComplete.value
+  )
+)
 function setVoteStatus(
   votingStatus = { characters: true, cps: true, musics: true, papers: false, dojin: false }
 ): void {
@@ -107,6 +120,15 @@ export function setUserDataToLocalStorage(user: Voter, token: string, session: s
   voteToken.value = token
   sessionToken.value = session
 }
+// Update only the profile, preserving the current session and all vote drafts.
+export function updateLocalNickname(nickname: string, expectedSession: string): boolean {
+  if (sessionToken.value !== expectedSession || localStorage.getItem('sessionToken') !== expectedSession) return false
+  const updated = { ...user.value, username: nickname }
+  localStorage.setItem('user', JSON.stringify(updated))
+  user.value = updated
+  return true
+}
+
 function replacePhoneNum(phone: string): string {
   let replacedPhoneNum = ''
   for (let i = 0; i < phone.length - 4; i++) {
@@ -131,6 +153,7 @@ export function getUserDataFromLocalStorage(): void {
 }
 
 export function deleteUserData(): void {
+  clearVoteSubmissionStatus()
   localStorage.removeItem('user')
   localStorage.removeItem('voteToken')
   localStorage.removeItem('sessionToken')
@@ -164,7 +187,13 @@ export function syncLoginStateFromStorage(): void {
 export function setupCrossTabLoginSync(): () => void {
   const listener = (event: StorageEvent): void => {
     if (event.storageArea && event.storageArea !== window.localStorage) return
+    if (event.key === null || ['characters', 'musics', 'couples', 'doujins'].includes(event.key)) draftRevision.value++
     if (event.key !== null && !LOGIN_STATE_STORAGE_KEYS.includes(event.key)) return
+    // A different account needs fresh questionnaire progress and vote snapshots, not only a new token.
+    if ((localStorage.getItem('voteToken') || '') !== voteToken.value) {
+      window.location.reload()
+      return
+    }
     syncLoginStateFromStorage()
   }
   window.addEventListener('storage', listener)
@@ -206,7 +235,19 @@ export async function checkLoginStatus(needGetUserDataFromLocalStorage = false):
           getUserDataFromLocalStorage()
         }
         await loadQuestionnaireStructure()
-        await restorePaperV2(localStorage.getItem('voteToken') || '')
+        const token = localStorage.getItem('voteToken') || ''
+        await Promise.all([
+          restorePaperV2(token),
+          refreshVoteSubmissionSnapshots(
+            token,
+            sectionsNeedingSnapshot({
+              role: voteCharacterComplete.value,
+              music: voteMusicComplete.value,
+              cp: voteCoupleComplete.value,
+              doujin: voteDoujinComplete.value,
+            })
+          ),
+        ])
       } else {
         deleteUserData()
       }
