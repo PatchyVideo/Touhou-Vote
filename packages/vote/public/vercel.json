@@ -14,6 +14,34 @@
       "destination": "https://asset.lilywhite.cc/$1"
     },
     {
+      "source": "/v12-be/graphql",
+      "destination": "/api/vote/graphql"
+    },
+    {
+      "source": "/v12-be/user-token-status",
+      "destination": "/api/vote/user-token-status"
+    },
+    {
+      "source": "/v12-be/questionnaire/structure",
+      "destination": "/api/vote/questionnaire-structure"
+    },
+    {
+      "source": "/v12-be/vote-objects/characters",
+      "destination": "/api/vote/vote-objects-characters"
+    },
+    {
+      "source": "/v12-be/vote-objects/music",
+      "destination": "/api/vote/vote-objects-music"
+    },
+    {
+      "source": "/v12-be/api/v1/autocomplete/search",
+      "destination": "/api/vote/autocomplete-search"
+    },
+    {
+      "source": "/v12-be/doujin/api",
+      "destination": "/api/vote/doujin-scrape"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
