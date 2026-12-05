@@ -1,5 +1,5 @@
 <template>
-  <div class="baseBoxRoundedShadow relative p-1 pt-5">
+  <div class="vote-edit-card relative h-full flex flex-col p-1 pt-5">
     <button
       type="button"
       class="absolute right-0 top-0 cursor-pointer bg-transparent text-textaccent shadow-none opacity-100 hover:bg-accent-color-100"
@@ -8,17 +8,15 @@
     >
       <icon-uil-times />
     </button>
-    <div class="w-full">
-      <div class="aspect-ratio-1/1 rounded-xl border border-accent-color-600">
+    <div class="w-full md:max-w-36 mx-auto">
+      <div class="aspect-ratio-1/1 rounded-xl overflow-hidden border border-accent-color-600">
         <img class="object-contain" :src="character.image ? character.image : characterImages" />
       </div>
     </div>
-    <div class="p-1 truncate text-center text-xs md:text-base">
+    <div class="p-1 truncate text-center text-xs md:text-sm">
       {{ character.name }}
     </div>
-    <button class="vote-secondary-button w-full py-1 text-sm md:text-base" @click="openReasonBox()">
-      编辑投票理由
-    </button>
+    <button class="vote-secondary-button w-full mt-auto py-1 text-sm" @click="openReasonBox()">编辑投票理由</button>
   </div>
   <VoteMessageBox v-model:open="reasonBoxOpen" :title="reasonTitle">
     <div class="space-y-3 py-5">

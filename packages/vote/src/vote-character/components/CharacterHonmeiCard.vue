@@ -1,6 +1,6 @@
 <template>
-  <div class="baseBoxRoundedShadow relative w-full p-1 flex">
-    <div class="w-2/5 max-w-64">
+  <div class="vote-edit-card relative w-full p-1 flex">
+    <div class="w-2/5 max-w-64 md:w-24 md:max-w-24 flex-shrink-0">
       <div class="aspect-ratio-1/1 rounded-xl border border-accent-color-600">
         <img class="object-contain" :src="characterHonmei.image ? characterHonmei.image : characterImages" />
       </div>
