@@ -5,7 +5,14 @@
         {{ '投票位' + (indexOfCouple + 1) }}
         <span v-if="couple.honmei" class="rounded px-1 text-accent-color-700 bg-accent-color-200">本命</span>
       </div>
-      <icon-uil-times class="cursor-pointer" @click="closeCard()"></icon-uil-times>
+      <button
+        type="button"
+        class="cursor-pointer bg-transparent text-textaccent shadow-none opacity-100 hover:bg-accent-color-100"
+        aria-label="移除组合"
+        @click="closeCard()"
+      >
+        <icon-uil-times />
+      </button>
     </div>
     <div class="innerBox p-1 flex overflow-hidden">
       <transition-group name="characterList">
@@ -14,10 +21,14 @@
           :key="index"
           class="baseBoxRoundedShadow relative min-w-[calc(33.3%-0.5rem)] p-1 pt-5 m-1"
         >
-          <icon-uil-times
-            class="absolute right-0 top-0 cursor-pointer"
+          <button
+            type="button"
+            class="absolute right-0 top-0 cursor-pointer bg-transparent text-textaccent shadow-none opacity-100 hover:bg-accent-color-100"
+            :aria-label="'移除角色 ' + character.name"
             @click="deleteCharacter(index)"
-          ></icon-uil-times>
+          >
+            <icon-uil-times />
+          </button>
           <div
             class="character-image relative w-full aspect-ratio-1/1 rounded-xl border border-accent-color-600 overflow-hidden"
             :class="{ 'before:hidden': couple.seme != index }"
@@ -31,16 +42,18 @@
             {{ couple.seme === index ? '撤销' : '选为主动' }}
           </button>
         </div>
-        <div
+        <button
           v-if="moreCharacterCanBeSelected"
-          class="baseBoxRoundedShadow min-w-[calc(33.3%-0.5rem)] p-1 pt-5 pb-8 m-1 flex flex-col cursor-pointer"
-          @click="characterSelectOpen = true"
+          key="add"
+          type="button"
+          class="baseBoxRoundedShadow min-w-[calc(33.3%-0.5rem)] p-1 pt-5 pb-8 m-1 flex flex-col cursor-pointer text-textaccent bg-white opacity-100 hover:bg-accent-color-100"
+          @click="emit('select-members')"
         >
           <div class="w-1/2 aspect-ratio-1/1 mx-auto">
             <icon-uil-plus class="w-full" />
           </div>
           <div class="p-1 truncate text-center text-xs md:text-base">添加角色</div>
-        </div>
+        </button>
       </transition-group>
     </div>
     <div class="p-2 pt-0">
@@ -54,21 +67,15 @@
     </div>
     <button @click="chooseAsHonmei()" class="w-full py-1">{{ couple.honmei ? '撤销本命' : '选为本命' }}</button>
   </div>
-  <CharacterSelect
-    v-model:open="characterSelectOpen"
-    v-model:characterSelected="characterSelected"
-    v-model:flag="flag"
-    :couple-selected="couple"
-  ></CharacterSelect>
 </template>
 
 <script lang="ts" setup>
 import type { PropType } from 'vue'
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useVModel } from '@vueuse/core'
 import { Couple } from '@/vote-couple/lib/couple'
 import { couples } from '@/vote-couple/lib/voteData'
-import CharacterSelect from '@/vote-couple/components/CharacterSelect.vue'
+import { canAddCoupleMember } from '@/vote-couple/lib/memberSelection'
 import { Character, character0 } from '@/vote-character/lib/character'
 import characterImages from '@/vote-character/assets/defaultCharacterImage.png?url'
 
@@ -87,23 +94,15 @@ const props = defineProps({
 })
 const emit = defineEmits<{
   (event: 'update:couple', value: Couple): void
+  (event: 'select-members'): void
 }>()
 const couple = useVModel(props, 'couple', emit)
 
-const characterSelectOpen = ref(false)
 const charactersValid = computed<Character[]>(() =>
   couple.value.characters.filter((character) => character.id != character0.id)
 )
-const characterSelected = ref(couple.value.characters[charactersValid.value.length])
-const flag = ref(0)
-watch(flag, () => {
-  if (characterSelected.value.id != character0.id)
-    couple.value.characters[charactersValid.value.length] = characterSelected.value
-})
-const moreCharacterCanBeSelected = computed<boolean>(
-  () =>
-    couple.value.characters.findIndex((character) => character.id === character0.id) != -1 &&
-    (couple.value.characters[0].id === character0.id || couple.value.characters[0].id != couple.value.characters[1].id)
+const moreCharacterCanBeSelected = computed(() =>
+  canAddCoupleMember(charactersValid.value.map((character) => character.id))
 )
 
 function chooseAsSeme(index: number): void {
@@ -120,9 +119,13 @@ function chooseAsHonmei() {
 }
 
 function deleteCharacter(index: number): void {
-  couple.value.characters.splice(index, 1)
+  if (couple.value.seme === index) couple.value.seme = -1
+  else if (couple.value.seme > index) couple.value.seme--
+  const characterIndex = couple.value.characters
+    .map((character, slot) => ({ character, slot }))
+    .filter(({ character }) => character.id !== character0.id)[index].slot
+  couple.value.characters.splice(characterIndex, 1)
   couple.value.characters.push(new Character())
-  characterSelected.value = couple.value.characters[charactersValid.value.length]
 }
 
 function closeCard(): void {

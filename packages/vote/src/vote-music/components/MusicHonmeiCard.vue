@@ -5,7 +5,14 @@
         <img class="object-contain" :src="musicHonmei.image ? musicHonmei.image : MusicImages" />
       </div>
     </div>
-    <icon-uil-times class="absolute right-1 top-1 cursor-pointer" @click="closeCard()"></icon-uil-times>
+    <button
+      type="button"
+      class="absolute right-1 top-1 cursor-pointer bg-transparent text-textaccent shadow-none opacity-100 hover:bg-accent-color-100"
+      aria-label="撤销本命曲目"
+      @click="closeCard()"
+    >
+      <icon-uil-times />
+    </button>
     <div class="flex-1 p-1 flex flex-wrap content-between md:p-2">
       <div class="w-full">
         <div class="truncate opacity-60">{{ musicHonmei.album }}</div>

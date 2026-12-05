@@ -3,8 +3,9 @@
   <div class="w-full min-h-100vh flex flex-col">
     <NavVote VoteType="character" />
 
-    <div v-if="pageDataError" class="flex-1 flex items-center justify-center p-6 text-center">
-      加载失败，请稍后刷新重试...
+    <div v-if="pageDataError" class="flex-1 flex flex-col items-center justify-center gap-3 p-6 text-center">
+      <span>加载失败，请稍后重试。</span>
+      <button type="button" class="px-4 py-2" @click="retryPageData()">重试</button>
     </div>
     <div v-else-if="pageDataLoading" class="flex-1 flex items-center justify-center p-6 text-center text-gray-500">
       <div class="flex items-center gap-2">
@@ -17,16 +18,20 @@
         <div v-if="charactersVoted.length" class="baseBoxRoundedShadow p-1 w-full">
           <div class="p-1 flex justify-between md:text-base xl:text-xl 2xl:text-2xl">
             <div>本命角色</div>
-            <icon-uil-arrows-h
+            <button
               v-show="characterHonmei.id != character0.id"
-              class="cursor-pointer"
+              type="button"
+              class="cursor-pointer bg-transparent text-textaccent shadow-none opacity-100 hover:bg-accent-color-100"
+              aria-label="更换本命角色"
               @click="
                 () => {
                   characterHonmeiIsSelected = true
                   characterSelectOpen = true
                 }
               "
-            />
+            >
+              <icon-uil-arrows-h />
+            </button>
           </div>
           <div class="innerBox p-2">
             <div v-if="characterHonmei.id != character0.id" key="selecting">
@@ -34,7 +39,9 @@
             </div>
             <div v-else key="no-selecting" class="w-full text-center py-10 space-y-2">
               <div>可以从喜欢的角色中选择一位</div>
-              <div
+              <button
+                type="button"
+                class="bg-transparent text-textaccent shadow-none opacity-100 hover:bg-accent-color-100"
                 @click="
                   () => {
                     characterHonmeiIsSelected = true
@@ -45,7 +52,7 @@
                 <strong class="underline cursor-pointer transition hover:text-accent-color-900"
                   >点击这里把Ta选为您的本命票哦</strong
                 >
-              </div>
+              </button>
             </div>
           </div>
         </div>
@@ -107,22 +114,22 @@
     :character-honmei-is-selected="characterHonmeiIsSelected"
   />
   <VoteMessageBox v-if="pageDataReady" v-model:open="confirmBoxOpen" title="请确定投票内容：">
-    <div class="overflow-auto">
-      <div class="divide-y p-2">
-        <div v-if="characterHonmei.honmei" class="py-1">
-          <div class="text-lg">
-            {{ '本命位：' + characterHonmei.name }}
-          </div>
-          <div>{{ '投票理由：' + (characterHonmei.reason ? characterHonmei.reason : '无') }}</div>
+    <div class="divide-y p-2 break-words">
+      <div v-if="characterHonmei.honmei" class="py-1">
+        <div class="text-lg">
+          {{ '本命位：' + characterHonmei.name }}
         </div>
-        <div v-for="(character, index) in charactersVotedWithoutHonmei" :key="character.id" class="py-1">
-          <div class="">
-            {{ '投票位' + (index + 1) + '：' + character.name }}
-          </div>
-          <div class="text-sm">{{ '投票理由：' + (character.reason ? character.reason : '无') }}</div>
-        </div>
-        <div class="italic">*票位序号仅用于核对投票内容，不影响权重<br />*投票期间可随时更改投票内容哦</div>
+        <div>{{ '投票理由：' + (characterHonmei.reason ? characterHonmei.reason : '无') }}</div>
       </div>
+      <div v-for="(character, index) in charactersVotedWithoutHonmei" :key="character.id" class="py-1">
+        <div class="">
+          {{ '投票位' + (index + 1) + '：' + character.name }}
+        </div>
+        <div class="text-sm">{{ '投票理由：' + (character.reason ? character.reason : '无') }}</div>
+      </div>
+      <div class="italic">*票位序号仅用于核对投票内容，不影响权重<br />*投票期间可随时更改投票内容哦</div>
+    </div>
+    <template #footer>
       <button
         class="w-full py-2 flex items-center space-x-1 justify-center"
         :class="{ buttonDisabled: submitting || loading }"
@@ -132,7 +139,7 @@
         <icon-uil-spinner-alt v-if="submitting || loading" class="animate-spin" />
         {{ submitting || loading ? '投票中' : '确认投票！' }}
       </button>
-    </div>
+    </template>
   </VoteMessageBox>
 </template>
 
@@ -160,7 +167,7 @@ import { getDeviceId } from '@/common/lib/deviceId'
 import { readFillDuration, startFillTimer } from '@/common/lib/fillTimer'
 import { getClientEnv } from '@/common/lib/clientEnv'
 import { useSingleFlightSubmit } from '@/common/lib/useSingleFlightSubmit'
-import { loadCharacterVoteObjects, voteObjectsError } from '@/common/lib/voteObjectsDataSource'
+import { characterVoteObjectsError, loadCharacterVoteObjects } from '@/common/lib/voteObjectsDataSource'
 startFillTimer('character')
 
 setSiteTitle('角色部门')
@@ -177,6 +184,7 @@ const {
   result,
   loading: getSubmitCharacterVoteLoading,
   onError: getSubmitCharacterVoteError,
+  refetch: refetchSubmittedVote,
 } = useQuery<Query>(
   gql`
     query ($voteToken: String!) {
@@ -200,7 +208,7 @@ const resultData = computed(() => result.value?.getSubmitCharacterVote ?? null)
 const existingVoteRestored = ref(false)
 watchEffect(() => {
   if (readbackToken !== voteToken.value || readbackToken !== localStorage.getItem('voteToken')) return
-  if (voteObjectsSettled.value && !voteObjectsError.value && resultData.value && !existingVoteRestored.value) {
+  if (voteObjectsSettled.value && !characterVoteObjectsError.value && resultData.value && !existingVoteRestored.value) {
     recordSubmittedVote('role', resultData.value.characters, readbackToken)
     updateVoteCharacters(resultData.value.characters)
     existingVoteRestored.value = true
@@ -212,8 +220,25 @@ getSubmitCharacterVoteError((err) => {
   if (err.graphQLErrors?.[0]?.extensions?.error_kind === 'REQUEST_TOO_FREQUENT') popMessageText('请求过于频繁！')
   else popMessageText('获取投票信息失败！失败原因：' + err.message)
 })
+async function retryPageData(): Promise<void> {
+  if (characterVoteObjectsError.value !== null) {
+    voteObjectsSettled.value = false
+    void loadCharacterVoteObjects().finally(() => {
+      voteObjectsSettled.value = true
+    })
+  }
+  if (getSubmitCharacterVoteFailed.value) {
+    getSubmitCharacterVoteFailed.value = false
+    try {
+      await refetchSubmittedVote()
+    } catch {
+      // The query's onError handles the message.
+      getSubmitCharacterVoteFailed.value = true
+    }
+  }
+}
 const pageDataError = computed(
-  () => getSubmitCharacterVoteFailed.value || (voteObjectsSettled.value && voteObjectsError.value !== null)
+  () => getSubmitCharacterVoteFailed.value || (voteObjectsSettled.value && characterVoteObjectsError.value !== null)
 )
 const pageDataLoading = computed(
   () =>
@@ -262,7 +287,8 @@ async function vote(): Promise<void> {
       },
     })
     if (token !== voteToken.value) return
-    if (result?.data?.submitCharacterVote !== true) {
+    if (!result) return // Apollo onError has already displayed the failure.
+    if (result.data?.submitCharacterVote !== true) {
       popMessageText('投票未提交成功，请重试')
       return
     }
@@ -283,7 +309,9 @@ onError((error) => {
   if (handleQuestionnaireGateError(error, router)) return
   console.log(error.graphQLErrors?.[0]?.extensions?.error_kind)
   if (error.graphQLErrors?.[0]?.extensions?.error_kind === 'REQUEST_TOO_FREQUENT') popMessageText('请求过于频繁！')
-  else popMessageText('投票失败，原因：' + error.graphQLErrors?.[0]?.extensions?.human_readable_message)
+  else if (error.networkError) popMessageText('投票失败，请检查网络连接后重试。')
+  else
+    popMessageText('投票失败，原因：' + (error.graphQLErrors?.[0]?.extensions?.human_readable_message || '请稍后重试'))
 })
 </script>
 <style lang="postcss" scoped>

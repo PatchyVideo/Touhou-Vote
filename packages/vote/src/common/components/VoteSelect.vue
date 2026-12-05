@@ -1,8 +1,11 @@
 <template>
   <div class="inline-block relative">
-    <div
+    <button
       ref="VoteSelectRoot"
-      class="baseBoxRoundedShadow flex justify-between cursor-pointer p-1 md:px-3"
+      type="button"
+      class="baseBoxRoundedShadow flex justify-between cursor-pointer p-1 md:px-3 w-full bg-white text-textaccent opacity-100 hover:bg-accent-color-100"
+      :aria-expanded="!listHidden"
+      :class="{ 'selector-toolbar-control gap-1': compact }"
       @click="listHidden = !listHidden"
     >
       {{ selected.name === '' ? selectedName : selected.name }}
@@ -12,9 +15,10 @@
       >
         ▼
       </div>
-    </div>
+    </button>
     <div
       v-if="itemList.length"
+      :aria-hidden="listHidden"
       class="baseBoxRoundedShadow absolute z-52 mt-1 w-full overflow-hidden"
       :class="{ 'p-1': !listHidden }"
       :style="listHidden ? { boxShadow: 'none' } : undefined"
@@ -23,13 +27,15 @@
         class="space-y-1 overflow-x-hidden overflow-y-auto transform-gpu transition-all duration-200"
         :style="{ marginTop: listHidden ? '-' + 40 * itemList.length + '%' : '0' }"
       >
-        <li
-          v-for="(item, index) in itemList"
-          :key="index"
-          class="truncate cursor-pointer transition transition-colors hover:bg-accent-color-600 hover:text-white"
-          @click="selectItem(item)"
-        >
-          {{ item.name }}
+        <li v-for="(item, index) in itemList" :key="index">
+          <button
+            type="button"
+            class="w-full text-left truncate cursor-pointer bg-transparent text-textaccent shadow-none opacity-100 hover:bg-accent-color-600 hover:text-white"
+            :disabled="listHidden"
+            @click="selectItem(item)"
+          >
+            {{ item.name }}
+          </button>
         </li>
       </ul>
     </div>
@@ -61,6 +67,10 @@ const props = defineProps({
     },
     required: true,
   },
+  compact: {
+    type: Boolean,
+    default: false,
+  },
   selectedName: {
     type: String,
     default: '请选择',
@@ -77,10 +87,12 @@ const listHidden = ref<boolean>(true)
 
 function selectItem(item: SelectList): void {
   selected.value = item
+  listHidden.value = true
+  VoteSelectRoot.value?.focus()
 }
 
 // Click to hide the list
-const VoteSelectRoot = shallowRef<HTMLDivElement | null>(null)
+const VoteSelectRoot = shallowRef<HTMLButtonElement | null>(null)
 useEventListener(document, 'click', (e) => {
   if (!VoteSelectRoot.value?.contains(e.target as HTMLElement)) {
     listHidden.value = true

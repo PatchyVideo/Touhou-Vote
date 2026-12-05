@@ -5,7 +5,14 @@
         <img class="object-contain" :src="characterHonmei.image ? characterHonmei.image : characterImages" />
       </div>
     </div>
-    <icon-uil-times class="absolute right-1 top-1 cursor-pointer" @click="closeCard()"></icon-uil-times>
+    <button
+      type="button"
+      class="absolute right-1 top-1 cursor-pointer bg-transparent text-textaccent shadow-none opacity-100 hover:bg-accent-color-100"
+      aria-label="撤销本命角色"
+      @click="closeCard()"
+    >
+      <icon-uil-times />
+    </button>
     <div class="flex-1 p-1 flex flex-wrap content-between md:p-2">
       <div class="w-full">
         <div class="truncate opacity-60">{{ characterHonmei.title }}</div>
@@ -53,9 +60,12 @@ const props = defineProps({
 
 const reasonInput = shallowRef<HTMLInputElement | null>(null)
 const reasonEdit = ref(props.characterHonmei.reason)
-watch(props.characterHonmei, function (newv) {
-  reasonEdit.value = newv.reason
-})
+watch(
+  () => props.characterHonmei,
+  (newv) => {
+    reasonEdit.value = newv.reason
+  }
+)
 function updateReason(): void {
   characters.value.map((chara) => {
     if (chara.honmei) chara.reason = reasonEdit.value

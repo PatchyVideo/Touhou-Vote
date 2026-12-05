@@ -2,39 +2,18 @@
   <span class="inline-flex items-center gap-1 flex-shrink-0">
     <button
       style="-webkit-tap-highlight-color: transparent"
-      class="inline-flex items-center justify-center gap-1 rounded-xl h-[26px] px-2 text-xs leading-4 whitespace-nowrap text-white disabled:cursor-not-allowed"
-      :class="[colors[department], { 'opacity-30': !allowed || !departmentVoteComplete || state.status === 'empty' }]"
+      class="vote-secondary-button inline-flex items-center justify-center gap-1 rounded-md h-8 px-2 text-xs leading-4 whitespace-nowrap disabled:cursor-not-allowed"
+      :class="{ buttonDisabled: !canExport }"
       :title="access.message || (!departmentVoteComplete ? incompleteMessage : state.error)"
-      :disabled="
-        access.status !== 'login' &&
-        (!allowed || (departmentVoteComplete && state.status !== 'ready' && state.status !== 'empty'))
-      "
+      :disabled="!canExport"
       @click.stop="open"
     >
       <icon-uil-image-download class="block flex-shrink-0" />
-      <span class="text-white">{{
-        access.status === 'login'
-          ? '导出为图片'
-          : access.status === 'ended'
-          ? '投票已结束'
-          : access.status === 'early'
-          ? '尚未开始'
-          : access.status === 'checking'
-          ? '加载中'
-          : access.status === 'error'
-          ? '读取失败'
-          : !departmentVoteComplete
-          ? '导出为图片'
-          : state.status === 'loading'
-          ? '加载中'
-          : state.status === 'error'
-          ? '读取失败'
-          : '导出为图片'
-      }}</span>
+      <span>{{ buttonText }}</span>
     </button>
     <button
       v-if="access.status === 'error' || (departmentVoteComplete && state.status === 'error')"
-      class="text-xs underline bg-transparent hover:bg-transparent"
+      class="text-xs underline bg-transparent text-textaccent shadow-none hover:bg-transparent"
       @click.stop="retry"
     >
       重试
@@ -59,7 +38,17 @@ const departmentVoteComplete = computed(() => {
 })
 const incompleteMessage = '请先完成投票哦'
 const state = computed(() => cardDepartments[props.department])
-const colors = { role: 'bg-accent-color-600', music: 'bg-blue-600', cp: 'bg-pink-600' }
+const canExport = computed(() => allowed.value && departmentVoteComplete.value && state.value.status === 'ready')
+const buttonText = computed(() => {
+  if (!departmentVoteComplete.value) return '投票后可分享'
+  if (access.value.status === 'login') return '请重新登录'
+  if (access.value.status === 'ended') return '投票已结束'
+  if (access.value.status === 'early') return '尚未开始'
+  if (access.value.status === 'checking' || state.value.status === 'loading') return '加载中'
+  if (access.value.status === 'error' || state.value.status === 'error') return '读取失败'
+  if (state.value.status === 'empty') return '暂无投票'
+  return '分享卡片'
+})
 const emptyMessages = { role: '请先选择角色哦', music: '请先选择音乐哦', cp: '请先选择CP哦' }
 function open() {
   if (!checkCardTime()) {

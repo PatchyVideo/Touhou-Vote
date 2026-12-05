@@ -3,8 +3,9 @@
   <div class="w-full min-h-100vh flex flex-col">
     <NavVote VoteType="couple" />
 
-    <div v-if="pageDataError" class="flex-1 flex items-center justify-center p-6 text-center">
-      加载失败，请稍后刷新重试...
+    <div v-if="pageDataError" class="flex-1 flex flex-col items-center justify-center gap-3 p-6 text-center">
+      <span>加载失败，请稍后重试。</span>
+      <button type="button" class="px-4 py-2" @click="retryPageData()">重试</button>
     </div>
     <div v-else-if="pageDataLoading" class="flex-1 flex items-center justify-center p-6 text-center text-gray-500">
       <div class="flex items-center gap-2">
@@ -36,20 +37,25 @@
                   :key="index"
                   class="transition transition-all duration-200 mb-2"
                 >
-                  <CoupleCard v-model:couple="couplesValid[index]" :index-of-couple="index" />
+                  <CoupleCard
+                    v-model:couple="couplesValid[index]"
+                    :index-of-couple="index"
+                    @select-members="openCoupleSelection(index)"
+                  />
                 </div>
               </transition-group>
             </div>
           </transition>
           <transition name="addMore" mode="out-in">
-            <div
+            <button
               v-if="couplesValid.length < CPVOTENUM"
-              class="baseBoxRoundedShadow w-full text-center cursor-pointer select-none p-2"
+              type="button"
+              class="baseBoxRoundedShadow w-full text-center cursor-pointer select-none p-2 text-textaccent bg-white opacity-100 hover:bg-accent-color-100"
               @click="addCouple()"
             >
               <icon-uil-plus class="text-lg" />
               <div>添加组合</div>
-            </div>
+            </button>
           </transition>
         </div>
       </div>
@@ -63,19 +69,26 @@
       </button>
     </div>
   </div>
+  <CharacterSelect
+    v-if="selectedCouple"
+    v-model:open="characterSelectOpen"
+    :couple-selected="selectedCouple"
+    :index-of-couple="couplesValid.indexOf(selectedCouple)"
+    @select="addCoupleMember"
+  />
   <VoteMessageBox v-if="pageDataReady" v-model:open="noticeOpen" title="投票须知">
     <div class="flex flex-col overflow-auto">
       <div class="space-y-1 p-2">
         <p>CP选取规则：</p>
         <div>
-          1. CP最低2人，最高3人 <br />
+          1. 每组 CP 最少 2 人，最多 3 人 <br />
           <div class="pl-8">
-            (1)可选取三个不同的角色 <br />
-            (2)可选取最高两个相同的角色，且此时不允许选取第三个角色 <br />
-            (3)同样的角色即使主动方不同也视为同样的CP <br />
+            (1)三人 CP 必须由三个不同的角色组成 <br />
+            (2)二人 CP 可以重复选择同一个角色，此时不能添加第三人 <br />
+            (3)包含相同角色的组合视为同一 CP，不区分角色顺序和主动方 <br />
           </div>
-          2. CP一共可投0-4票，排名不分先后，可从4票中选出一票作为本命票 <br />
-          3. CP中可以选择其中的0～1位为攻
+          2. CP 最多可投 4 组，排名不分先后，可从已选组合中选一组作为本命 <br />
+          3. 每组 CP 可选择一位主动方，也可以不选
         </div>
       </div>
       <button class="w-full py-2 flex items-center space-x-1 justify-center" @click="() => (noticeOpen = false)">
@@ -84,29 +97,21 @@
     </div>
   </VoteMessageBox>
   <VoteMessageBox v-if="pageDataReady" v-model:open="confirmBoxOpen" title="请确定投票内容：">
-    <div class="overflow-auto">
-      <div class="divide-y p-2">
-        <div v-if="coupleHonmei.honmei" class="py-1">
-          <div class="text-lg">
-            <label>本命CP：</label>
-            <label v-for="(character, index) in computeCharactersValid(coupleHonmei.characters)" :key="character.id"
-              >{{ character.name
-              }}<label v-if="coupleHonmei.seme === index" class="text-accent-color-600">(主动)</label>，</label
-            >
-          </div>
+    <div class="divide-y p-2 break-words">
+      <div v-for="(couple, indexCouple) in couplesValid" :key="indexCouple" class="py-1">
+        <div>
+          {{ '投票位' + (indexCouple + 1) + '：' }}
+          <span v-if="couple.honmei" class="text-accent-color-600">（本命CP）</span>
+          <span v-for="(character, indexCharacter) in computeCharactersValid(couple.characters)" :key="indexCharacter">
+            {{ character.name }}<span v-if="couple.seme === indexCharacter" class="text-accent-color-600">（主动）</span
+            ><span v-if="indexCharacter !== computeCharactersValid(couple.characters).length - 1">，</span>
+          </span>
         </div>
-        <div v-for="(couple, indexCouple) in couplesValidWithoutHonmei" :key="indexCouple" class="py-1">
-          <div class="">
-            <label>{{ '投票位' + (indexCouple + 1) + '：' }}</label>
-            <label v-for="(character, indexCharacter) in computeCharactersValid(couple.characters)" :key="character.id">
-              {{ character.name }}
-              <label v-if="couple.seme === indexCharacter" class="text-accent-color-600">(主动)</label>
-              <label v-if="indexCharacter != computeCharactersValid(couple.characters).length - 1">，</label>
-            </label>
-          </div>
-        </div>
-        <div class="italic">*票位序号仅用于核对投票内容，不影响权重<br />*投票期间可随时更改投票内容哦</div>
+        <div class="text-sm">{{ '投票理由：' + (couple.reason || '无') }}</div>
       </div>
+      <div class="italic">*票位序号仅用于核对投票内容，不影响权重<br />*投票期间可随时更改投票内容哦</div>
+    </div>
+    <template #footer>
       <button
         class="w-full py-2 flex items-center space-x-1 justify-center"
         :class="{ buttonDisabled: submitting || loading }"
@@ -117,7 +122,7 @@
           submitting || loading ? '投票中' : '确认投票！'
         }}</label>
       </button>
-    </div>
+    </template>
   </VoteMessageBox>
 </template>
 
@@ -129,9 +134,12 @@ import { computed, ref, watch, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
 import { handleQuestionnaireGateError } from '@/common/lib/voteGateError'
 import { CPVOTENUM, couples, updateVotecouple } from '@/vote-couple/lib/voteData'
-import { coupleHonmei, couplesValid, couplesValidWithoutHonmei } from '@/vote-couple/lib/coupleList'
+import { couplesValid } from '@/vote-couple/lib/coupleList'
 import NavVote from '@/common/components/NavVote.vue'
 import CoupleCard from '@/vote-couple/components/CoupleCard.vue'
+import CharacterSelect from '@/vote-couple/components/CharacterSelect.vue'
+import type { Couple } from '@/vote-couple/lib/couple'
+import { canAddCoupleMember } from '@/vote-couple/lib/memberSelection'
 import VoteMessageBox from '@/common/components/VoteMessageBox.vue'
 import type { Character } from '@/vote-character/lib/character'
 import { character0 } from '@/vote-character/lib/character'
@@ -161,6 +169,7 @@ const {
   result,
   loading: getSubmitCPVoteLoading,
   onError: getSubmitCPVoteError,
+  refetch: refetchSubmittedVote,
 } = useQuery<Query>(
   gql`
     query ($voteToken: String!) {
@@ -204,6 +213,23 @@ getSubmitCPVoteError((err) => {
   if (err.graphQLErrors?.[0]?.extensions?.error_kind === 'REQUEST_TOO_FREQUENT') popMessageText('请求过于频繁！')
   else popMessageText('获取投票信息失败！失败原因：' + err.message)
 })
+async function retryPageData(): Promise<void> {
+  if (characterVoteObjectsError.value !== null) {
+    characterVoteObjectsSettled.value = false
+    void loadCharacterVoteObjects().finally(() => {
+      characterVoteObjectsSettled.value = true
+    })
+  }
+  if (getSubmitCPVoteFailed.value) {
+    getSubmitCPVoteFailed.value = false
+    try {
+      await refetchSubmittedVote()
+    } catch {
+      // The query's onError handles the message.
+      getSubmitCPVoteFailed.value = true
+    }
+  }
+}
 const pageDataError = computed(
   () => getSubmitCPVoteFailed.value || (characterVoteObjectsSettled.value && characterVoteObjectsError.value !== null)
 )
@@ -221,8 +247,31 @@ watch(
   { immediate: true }
 )
 
+const selectedCouple = ref<Couple | null>(null)
+const characterSelectOpen = ref(false)
+
+function openCoupleSelection(index: number): void {
+  const couple = couplesValid.value[index]
+  if (!couple || !canAddCoupleMember(computeCharactersValid(couple.characters).map((character) => character.id))) return
+  selectedCouple.value = couple
+  characterSelectOpen.value = true
+}
+
 function addCouple(): void {
-  couples.value[couplesValid.value.length].valid = true
+  const index = couples.value.findIndex((couple) => !couple.valid)
+  if (index < 0) return
+  const couple = couples.value[index]
+  couple.valid = true
+  openCoupleSelection(couplesValid.value.indexOf(couple))
+}
+
+function addCoupleMember(character: Character): void {
+  const couple = selectedCouple.value
+  if (!couple || !couple.valid || character.id === character0.id) return
+  const ids = computeCharactersValid(couple.characters).map((member) => member.id)
+  if (!canAddCoupleMember(ids, character.id)) return
+  const index = couple.characters.findIndex((member) => member.id === character0.id)
+  if (index >= 0) couple.characters[index] = character
 }
 
 const confirmBoxOpen = ref(false)
@@ -234,7 +283,7 @@ function computeCharactersValid(characterList: Character[]): Character[] {
 function checkVote(): void {
   for (let i = 0; i < couplesValid.value.length; i++)
     if (computeCharactersValid(couplesValid.value[i].characters).length < 2) {
-      popMessageText('投票位' + (i + 1) + '选择的角色数量小于两个！')
+      popMessageText(`第 ${i + 1} 组 CP 至少需要 2 名 角色！`)
       return
     }
   for (let i = 0; i < couplesValid.value.length; i++)
@@ -244,7 +293,7 @@ function checkVote(): void {
         couplesValid.value[i].characters[2].id === couplesValid.value[i].characters[1].id ||
         couplesValid.value[i].characters[1].id === couplesValid.value[i].characters[0].id)
     ) {
-      popMessageText('投票位' + (i + 1) + '不能填写两个相同的角色！（相同的角色只允许二人CP）')
+      popMessageText(`第 ${i + 1} 组 的相同角色只允许二人CP！`)
       return
     }
   for (let i = 0; i < couplesValid.value.length; i++)
@@ -276,7 +325,7 @@ function checkVote(): void {
         ) {
           continue
         }
-        popMessageText('投票位' + (i + 1) + '投票位' + (j + 1) + '重复！')
+        popMessageText(`第 ${i + 1} 组与第 ${j + 1} 组 CP 重复了！`)
         return
       }
     }
@@ -285,40 +334,15 @@ function checkVote(): void {
 
 const CPSubmit = computed<schema.CpSubmit[]>(() =>
   couplesValid.value.map((item) => {
-    if (item.seme === -1)
-      if (computeCharactersValid(item.characters).length === 3)
-        return {
-          idA: computeCharactersValid(item.characters)[0].id,
-          idB: computeCharactersValid(item.characters)[1].id,
-          idC: computeCharactersValid(item.characters)[2].id,
-          first: item.honmei,
-          reason: item.reason,
-        }
-      else
-        return {
-          idA: computeCharactersValid(item.characters)[0].id,
-          idB: computeCharactersValid(item.characters)[1].id,
-          first: item.honmei,
-          reason: item.reason,
-        }
-    else {
-      if (computeCharactersValid(item.characters).length === 3)
-        return {
-          idA: computeCharactersValid(item.characters)[0].id,
-          idB: computeCharactersValid(item.characters)[1].id,
-          idC: computeCharactersValid(item.characters)[2].id,
-          active: item.characters[item.seme].id,
-          first: item.honmei,
-          reason: item.reason,
-        }
-      else
-        return {
-          idA: computeCharactersValid(item.characters)[0].id,
-          idB: computeCharactersValid(item.characters)[1].id,
-          active: item.characters[item.seme].id,
-          first: item.honmei,
-          reason: item.reason,
-        }
+    const characters = computeCharactersValid(item.characters)
+    const active = characters[item.seme]?.id
+    return {
+      idA: characters[0].id,
+      idB: characters[1].id,
+      ...(characters[2] ? { idC: characters[2].id } : {}),
+      ...(active ? { active } : {}),
+      first: item.honmei,
+      reason: item.reason,
     }
   })
 )
@@ -338,7 +362,8 @@ async function vote(): Promise<void> {
       },
     })
     if (token !== voteToken.value) return
-    if (result?.data?.submitCPVote !== true) {
+    if (!result) return // Apollo onError has already displayed the failure.
+    if (result.data?.submitCPVote !== true) {
       popMessageText('投票未提交成功，请重试')
       return
     }
@@ -359,7 +384,9 @@ onError((error) => {
   if (handleQuestionnaireGateError(error, router)) return
   console.log(error.graphQLErrors?.[0]?.extensions)
   if (error.graphQLErrors?.[0]?.extensions?.error_kind === 'REQUEST_TOO_FREQUENT') popMessageText('请求过于频繁！')
-  else popMessageText('投票失败，原因：' + error.graphQLErrors?.[0]?.extensions?.human_readable_message)
+  else if (error.networkError) popMessageText('投票失败，请检查网络连接后重试。')
+  else
+    popMessageText('投票失败，原因：' + (error.graphQLErrors?.[0]?.extensions?.human_readable_message || '请稍后重试'))
 })
 </script>
 

@@ -73,6 +73,23 @@ input[type='radio'] {
   @apply rounded-xl;
 }
 
+/* Candidate selection toolbar controls share a compact size and radius. */
+.selector-toolbar-control {
+  @apply h-8 rounded-md text-sm items-center whitespace-nowrap;
+}
+
+/* Voting actions distinguish primary selection/submission from auxiliary edits. */
+.vote-secondary-button {
+  @apply bg-white text-textaccent border border-accent-color-300 rounded-md shadow-none opacity-100 hover:bg-accent-color-100;
+}
+.vote-secondary-button:disabled {
+  @apply bg-accent-color-100 text-textmuted cursor-not-allowed;
+}
+.candidate-result-card {
+  @apply bg-white border border-accent-color-300 rounded-xl min-w-0;
+}
+
+
 ::selection {
   background-color: theme('colors.accent-color.200');
   color: theme('colors.accent-color.900');
