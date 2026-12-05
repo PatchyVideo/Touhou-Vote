@@ -8,7 +8,7 @@
       <div
         v-for="(vote, voteId) in votes"
         :key="voteId"
-        class="flex flex-row items-center gap-1 px-4 py-2 rounded-xl border-2 cursor-pointer border-accent-color-300 hover:shadow hover:border-accent-color-600 transition-all ease-in-out"
+        class="flex flex-row items-center gap-1 px-4 py-2 rounded-xl border border-accent-color-300"
       >
         <RouterLink :to="'/vote/' + voteId">
           <img
@@ -17,14 +17,18 @@
             :src="vote.image"
           />
         </RouterLink>
-        <div>
-          <div class="flex items-center gap-2">
-            <CompleteTag :state="vote.state.value" /><VoteCardExportButton :department="vote.department" />
+        <div class="space-y-2 min-w-0">
+          <div>
+            <h3 class="text-2xl max-w-17ch" v-text="vote.name"></h3>
+            <span class="text-sm" v-text="vote.desc"></span>
           </div>
-          <RouterLink :to="'/vote/' + voteId">
-            <h3 class="text-2xl max-w-17ch mt-0.5" v-text="vote.name"></h3>
-            <span v-text="vote.desc"></span
-          ></RouterLink>
+          <CompleteTag :state="vote.state.value" />
+          <div class="flex items-center flex-wrap gap-2">
+            <RouterLink :to="'/vote/' + voteId" class="vote-primary-link">
+              {{ vote.complete.value ? '修改投票' : '开始投票' }}
+            </RouterLink>
+            <VoteCardExportButton :department="vote.department" />
+          </div>
         </div>
       </div>
     </div>
@@ -35,7 +39,15 @@
 import VoteCardExportButton from '@/vote-card/components/VoteCardExportButton.vue'
 import { useVoteCardSession } from '@/vote-card/lib/voteCardSession'
 useVoteCardSession()
-import { characterSubmissionState, coupleSubmissionState, musicSubmissionState, username } from '../lib/user'
+import {
+  characterSubmissionState,
+  coupleSubmissionState,
+  musicSubmissionState,
+  username,
+  voteCharacterComplete,
+  voteCoupleComplete,
+  voteMusicComplete,
+} from '../lib/user'
 import { setSiteTitle } from '@/common/lib/setSiteTitle'
 import CompleteTag from '@/home/components/CompleteTag.vue'
 
@@ -48,6 +60,7 @@ const votes = {
     desc: '为喜欢的角色投票',
     image: 'https://image.touhou.ai/i/2026/09/04/6a9a1c884e8d4.png',
     state: characterSubmissionState,
+    complete: voteCharacterComplete,
   },
   music: {
     department: 'music' as const,
@@ -55,6 +68,7 @@ const votes = {
     desc: '为喜欢的音乐投票',
     image: 'https://image.touhou.ai/i/2026/09/24/6ab480dd9de47.png',
     state: musicSubmissionState,
+    complete: voteMusicComplete,
   },
   couple: {
     department: 'cp' as const,
@@ -62,7 +76,13 @@ const votes = {
     desc: '为喜欢的角色组合投票',
     image: 'https://image.touhou.ai/i/2026/10/08/6ac754d10287d.png',
     state: coupleSubmissionState,
+    complete: voteCoupleComplete,
   },
 }
 </script>
 <style scoped src="./voteImage.css"></style>
+<style scoped lang="postcss">
+.vote-primary-link {
+  @apply inline-flex items-center justify-center px-4 py-2 rounded-md bg-accent-color-600 text-white hover:bg-accent-color-700 hover:text-white;
+}
+</style>

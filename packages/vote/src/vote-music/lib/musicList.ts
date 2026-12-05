@@ -1,8 +1,9 @@
 import { computed, ref } from 'vue'
 import { music0 } from '@/vote-music/lib/music'
 import { musicHonmei, musics } from '@/vote-music/lib/voteData'
-import { albumSelected, filterForKind } from '@/vote-music/lib/albumList'
+import { albumSelected, filterForKind, kinds } from '@/vote-music/lib/albumList'
 import { useCandidateSearch } from '@/common/lib/useCandidateSearch'
+import { candidateOrderOptions, sortCandidatesByOrder } from '@/common/lib/candidateOrder'
 import type { Music } from '@touhou-vote/shared/model/music'
 import { musicListFromBackend } from '@/common/lib/voteObjectsDataSource'
 
@@ -17,6 +18,7 @@ export const musicListLeft = computed<Music[]>(() => {
     return music.id != musicHonmei.value.id && !musicInMusics
   })
 
+  if (kinds.value.length && !filterForKind.value.length) return []
   if (filterForKind.value.length) {
     list = list.filter((music) => filterForKind.value.find((k1) => music.kind.find((k2) => k2 === k1.value)))
   }
@@ -32,10 +34,7 @@ export const musicListLeft = computed<Music[]>(() => {
 export const musicsVoted = computed<Music[]>(() => musics.value.filter((mus) => mus.id != music0.id))
 export const musicsVotedWithoutHonmei = computed<Music[]>(() => musicsVoted.value.filter((mus) => !mus.honmei))
 
-export const orderOptions = [
-  { name: '发布正序', value: 'newest' },
-  { name: '发布倒序', value: 'oldest' },
-]
+export const orderOptions = candidateOrderOptions('发布')
 
 export const order = ref(orderOptions[0])
 export const keyword = ref('')
@@ -49,11 +48,5 @@ export const musicListLeftWithFilter = computed<Music[]>(() => {
     ? musicListLeft.value.filter((item) => candidateSearch.matchedIds.value.has(item.id))
     : [...musicListLeft.value]
 
-  if (order.value.name === orderOptions[0].name) {
-    res.sort((a, b) => a.date - b.date)
-  } else {
-    res.sort((a, b) => b.date - a.date)
-  }
-
-  return res
+  return sortCandidatesByOrder(res, order.value.value)
 })

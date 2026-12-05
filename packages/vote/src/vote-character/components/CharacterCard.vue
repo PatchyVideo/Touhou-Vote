@@ -16,7 +16,9 @@
     <div class="p-1 truncate text-center text-xs md:text-base">
       {{ character.name }}
     </div>
-    <button class="w-full py-1 text-sm md:text-base" @click="openReasonBox()">编辑投票理由</button>
+    <button class="vote-secondary-button w-full py-1 text-sm md:text-base" @click="openReasonBox()">
+      编辑投票理由
+    </button>
   </div>
   <VoteMessageBox v-model:open="reasonBoxOpen" :title="reasonTitle">
     <div class="space-y-3 py-5">

@@ -171,7 +171,10 @@
         @click="openVoteCard"
       >
         <icon-uil-image-download class="w-5 h-5 flex-shrink-0" aria-hidden="true" />
-        <span class="text-xs font-medium leading-tight">{{ dpCollapseNav ? '分享' : '分享我的投票' }}</span>
+        <span class="text-xs font-medium leading-tight text-left">
+          <span class="block">{{ dpCollapseNav ? '分享' : '分享我的投票' }}</span>
+          <span v-if="!dpCollapseNav && !hasShareableVote" class="block mt-0.5">投票后可分享</span>
+        </span>
         <icon-uil-angle-right-b v-if="!dpCollapseNav" class="w-4 h-4 flex-shrink-0" aria-hidden="true" />
       </button>
     </div>
