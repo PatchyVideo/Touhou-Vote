@@ -14,6 +14,10 @@
       "destination": "https://asset.lilywhite.cc/$1"
     },
     {
+      "source": "/th-image-assets/i/(.*)",
+      "destination": "https://image.touhou.ai/i/$1"
+    },
+    {
       "source": "/v12-be/graphql",
       "destination": "/api/vote/graphql"
     },

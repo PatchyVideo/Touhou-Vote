@@ -2,12 +2,12 @@
  * 导出投票卡片专用的图片 URL 改写。
  *
  * html2canvas 会在克隆出来的节点上以 crossOrigin="anonymous" 重新拉取每张图片，
- * 而 asset.lilywhite.cc 不返回 Access-Control-Allow-Origin —— 直连的话图片加载
- * 失败，导出的卡片里头像会全部空白。所以导图路径下的图一律走同源代理：
+ * 而 asset.lilywhite.cc、image.touhou.ai 不返回 Access-Control-Allow-Origin —— 直连的话图片加载
+ * 失败，导出的卡片里头像会全部空白。所以这两个图源的导图路径走同源代理（/th-assets 与 /th-image-assets/i/）：
  *
- *   本地 dev  packages/vote/vite.config.ts        proxy '/th-assets'
- *   测试机    Dockerfile.vote.template            nginx location /th-assets/
- *   生产      packages/vote/public/vercel.json    rewrite /th-assets/(.*)
+ *   本地 dev  packages/vote/vite.config.ts        proxy
+ *   测试机    Dockerfile.vote.template            nginx location
+ *   生产      packages/vote/public/vercel.json    rewrite
  *
  * 三处任缺其一，对应环境的导出图就会缺图；新增部署环境时必须同步补上。
  *
@@ -20,9 +20,13 @@
 const ASSET_PROXY_PREFIX = '/th-assets'
 const ASSET_ORIGIN = 'https://asset.lilywhite.cc'
 const THWIKI_ORIGIN = 'https://static.thwiki.cc'
+const IMAGE_ORIGIN = 'https://image.touhou.ai'
 
 export function getExportAssetUrl(url: string): string {
   if (!url) return ''
+  if (url.startsWith(IMAGE_ORIGIN + '/i/')) {
+    return '/th-image-assets' + url.slice(IMAGE_ORIGIN.length)
+  }
   if (url.startsWith(ASSET_ORIGIN)) {
     return ASSET_PROXY_PREFIX + url.slice(ASSET_ORIGIN.length)
   }
