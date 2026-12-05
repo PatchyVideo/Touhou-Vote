@@ -126,6 +126,18 @@ export default defineConfig(({ command }) => {
             })
           },
         },
+        // 当前候选图源：导图时同源读取，普通投票页面仍直连 CDN。
+        '/th-image-assets/i/': {
+          target: 'https://image.touhou.ai',
+          changeOrigin: true,
+          rewrite: (path: string) => path.replace(/^\/th-image-assets/, ''),
+          configure: (proxy) => {
+            proxy.on('proxyReq', (proxyReq) => {
+              proxyReq.removeHeader('cookie')
+              proxyReq.removeHeader('authorization')
+            })
+          },
+        },
         // 解决 thwiki 图片跨域的代理
         '/thwiki-assets': {
           target: 'https://static.thwiki.cc',

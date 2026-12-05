@@ -104,6 +104,12 @@
 ## 导出投票结果为图片
 
 > 当前主入口使用 `src/vote-card/VoteCard.vue`；以下旧版三套导出组件说明保留作维护历史参考，非当前页面入口。当前昵称规则见上文「首次登录与昵称」。
+
+当前卡片在 `voteCardSession.ts` 补齐候选资源地址后调用 `getExportAssetUrl`，生成 PNG 前由 `prepareVoteCardImages` 验证图片确实可读取 Canvas 像素；无法读取时才使用默认图。普通网页图片可显示不代表可以导出：当前 `image.touhou.ai/i/` 返回图片但不提供 CORS 允许头，必须与旧 `asset.lilywhite.cc` 一样走同源代理。
+
+- 当前图源 `image.touhou.ai/i/` → `/th-image-assets/i/`（开发 Vite、测试 nginx、生产 Vercel 三处对应配置）。
+- 旧图源 `asset.lilywhite.cc` → `/th-assets`（同样覆盖三种环境）；`static.thwiki.cc` 在开发态使用 `/thwiki-assets`。
+- 代理只用于导出，不改变普通投票候选页面的图片地址。
 - 导出功能目前已经接入 `UserHome.vue` 的头像菜单，移动端和桌面端各自都挂了 3 个入口：
   - `ExportCharacterVoteImage.vue`
   - `ExportMusicVoteImage.vue`
@@ -121,7 +127,7 @@
   - `asset.lilywhite.cc` -> `/th-assets`
   - `static.thwiki.cc` -> `/thwiki-assets`
 - 这是为了让 `html2canvas` 在本地也能拿到跨域图片，不然导图很容易因为资源跨域失败。
-- 这一点当前只在开发环境下成立；如果生产环境仍直接使用第三方图片源，而源站没有返回适用于 canvas 的 CORS 头，导图问题仍可能复现。
+- 已知缺少 CORS 的图源在三种环境均使用同源代理；新增图源必须同步核对导图代理和部署配置。
 - 当前导出组件已经补上两类稳定性处理：
   - 预览图更新或弹层关闭时会释放旧的 `ObjectURL`
   - 分享按钮会基于 `navigator.share` 和 `navigator.canShare({ files })` 做真实能力判断
@@ -130,13 +136,13 @@
 - `voteDataSource.ts` 的 GraphQL 获取现在使用 Apollo Client 直接查询，而不是在通用工具函数里调用 `useLazyQuery`；这样点击导出按钮时不会再触发 “Apollo client with id default not found” 这类错误。
 - 导出组件里重复的图片生成逻辑已经抽到两个共享模块：
   - `src/common/lib/useVoteImageExport.ts`：统一处理离屏渲染、图片等待、预览 URL 生命周期、下载和分享
-  - `src/common/lib/exportAssetUrl.ts`：统一处理开发环境下的图片代理 URL 改写
+  - `src/common/lib/exportAssetUrl.ts`：统一处理导图专用的图片代理 URL 改写
 - 现在三份 `Export*VoteImage.vue` 主要保留各自的数据映射、配色和卡片结构，后续继续改导图时应优先复用这两个共享模块。
 - 三个导出入口现在都会在生成前检查投票数据是否为空；如果本地数据和 GraphQL 数据都为空，会直接提示“我没有数据，请你先提交投票”，并中断生成，不再继续导出空白图片。
 - 卡片底部不再依赖第三方在线二维码服务，而是改成静态引导样式块，只保留 `touhou.vote` 的访问提示，避免生产环境继续受在线二维码服务可用性和跨域表现影响。
 
 ## 导出功能当前限制
-- 角色头像、曲绘等远程图片在开发环境里会走本地代理，但生产环境仍需要确认正式图源是否满足 canvas 绘制所需的 CORS 条件。
+- 未列入导出代理的远程图片仍需图源允许 Canvas 跨域读取；真实加载失败时保留默认图和重试提示。
 
 ## 导出功能后续开发建议
 1. 如果要继续迭代导出能力，优先先统一三份 `Export*VoteImage.vue` 里重复的生成、等待图片、下载、分享和 URL 代理逻辑。

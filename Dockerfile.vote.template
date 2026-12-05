@@ -50,8 +50,8 @@ FROM nginx:alpine
 # - proxy_next_upstream: 后端连接失败/超时自动重试
 # - gzip: 压缩静态资源减少传输时间
 #
-# 2026-09-07 新增 /th-assets/:
-# - asset.lilywhite.cc 不返回 CORS 头，html2canvas 以 crossOrigin=anonymous 重新拉图会失败，
+# 投票卡片图片代理（/th-assets/、/th-image-assets/i/）：
+# - asset.lilywhite.cc、image.touhou.ai 不返回 CORS 头，html2canvas 以 crossOrigin=anonymous 重新拉图会失败，
 #   导致「导出投票卡片」里的头像全空白；这里做同源反代绕过（前端侧见 exportAssetUrl.ts，
 #   生产环境对应 packages/vote/public/vercel.json 的同名 rewrite）。
 # - proxy_ssl_server_name on 必须开：上游在 Cloudflare 后面，没有 SNI 会握手失败。
@@ -75,6 +75,17 @@ RUN echo 'server { \
         proxy_read_timeout 30s; \
         proxy_hide_header Set-Cookie; \
         add_header Access-Control-Allow-Origin * always; \
+    } \
+    location /th-image-assets/i/ { \
+        proxy_pass https://image.touhou.ai/i/; \
+        proxy_ssl_server_name on; \
+        proxy_set_header Host image.touhou.ai; \
+        proxy_set_header Cookie ""; \
+        proxy_set_header Authorization ""; \
+        proxy_http_version 1.1; \
+        proxy_connect_timeout 5s; \
+        proxy_read_timeout 30s; \
+        proxy_hide_header Set-Cookie; \
     } \
     location /v12-be/vote-objects/ { \
         proxy_pass http://thvote-backend:8000/api/v1/vote-objects/; \
