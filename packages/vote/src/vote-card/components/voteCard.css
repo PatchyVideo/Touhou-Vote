@@ -1,0 +1,201 @@
+/* Export templates have a fixed logical width and expand only with their content. */
+.vote-card-template {
+  box-sizing: border-box;
+  width: 640px;
+  padding: 30px 32px 26px;
+  background: #fff;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.vote-card-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 20px;
+}
+.vote-card-heading h1 {
+  margin: 0;
+  font-size: 29px;
+  line-height: 1.4;
+  font-weight: 900;
+  color: var(--color-text);
+  min-width: 0;
+}
+.vote-card-heading span {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  padding-bottom: 2px;
+  white-space: nowrap;
+}
+.vote-card-honmei {
+  position: relative;
+  border-radius: 28px;
+  background: var(--vc-represent);
+  color: var(--vc-on-represent);
+  overflow: hidden;
+  padding: 11px;
+  box-shadow: 0 4px 12px rgba(30, 20, 20, 0.09);
+}
+.vote-card-inner-line {
+  position: absolute;
+  inset: 8px;
+  border: 1.5px solid var(--vc-pale);
+  border-radius: 20px;
+  pointer-events: none;
+  z-index: 2;
+}
+.vote-card-honmei-row {
+  display: flex;
+  align-items: center;
+  min-height: 174px;
+  gap: 20px;
+  padding: 0 24px 0 7px;
+}
+.vote-card-hero-art {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 183px;
+  height: 174px;
+  flex-shrink: 0;
+}
+.vote-card-hero-art .vote-card-diamond {
+  width: 116px;
+  height: 116px;
+  border: 5px solid var(--vc-pale);
+  background: #fff;
+  border-radius: 5px;
+}
+.vote-card-hero-art .vote-card-image {
+  width: 166px;
+  height: 166px;
+}
+.vote-card-hero-copy {
+  flex: 1;
+  min-width: 0;
+  padding: 15px 4px 0 0;
+  position: relative;
+}
+.vote-card-hero-copy h2 {
+  margin: 0 0 7px;
+  font-size: 40px;
+  line-height: 1.18;
+  font-weight: 900;
+  color: var(--vc-on-represent);
+}
+.vote-card-hero-copy p {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--vc-secondary);
+}
+.vote-card-ribbon {
+  position: absolute;
+  z-index: 4;
+  right: -42px;
+  top: 25px;
+  width: 154px;
+  height: 30px;
+  transform: rotate(45deg);
+  background: var(--vc-pale);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.13);
+}
+.vote-card-ribbon svg {
+  width: 100%;
+  height: 100%;
+}
+.vote-card-reason {
+  margin: 10px 0 0;
+  padding: 15px 20px 16px;
+  border: 1px solid var(--vc-pale);
+  border-radius: 14px;
+  background: var(--vc-pale);
+  color: var(--vc-ink);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+.vote-card-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 14px;
+}
+.vote-card-honmei + .vote-card-grid,
+.vote-card-reason + .vote-card-grid {
+  margin-top: 22px;
+}
+.vote-card-item {
+  width: calc((100% - 14px) / 2);
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: 2px solid var(--vc-pale);
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 2px 5px rgba(47, 33, 31, 0.075);
+}
+.vote-card-portrait {
+  width: 94px;
+  height: 94px;
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: var(--vc-pale);
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vote-card-diamond {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  transform: rotate(45deg);
+  border: 2px solid white;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.7);
+  pointer-events: none;
+}
+.vote-card-image {
+  position: relative;
+  width: 90px;
+  height: 90px;
+}
+.vote-card-names {
+  min-width: 0;
+  flex: 1;
+}
+.vote-card-names b {
+  display: block;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--color-text);
+  line-height: 1.35;
+}
+.vote-card-names small {
+  display: block;
+  margin-top: 5px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  line-height: 1.45;
+}
+
+/* html2canvas measures text baselines with an inline 1×1 GIF.
+   Windi's image reset makes that probe block-level and shifts exported text down. */
+img[width='1'][height='1'][src^='data:image/gif;base64,'] {
+  display: inline;
+}

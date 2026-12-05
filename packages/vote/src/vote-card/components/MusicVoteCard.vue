@@ -1,71 +1,49 @@
 <template>
-  <div class="vote-card-template w-[640px] bg-white p-10 flex flex-col font-sans" style="min-height: 1100px">
-    <div class="card-heading mb-10">
-      <h1 class="break-words text-3xl font-black text-black">
-        {{ title }}
-      </h1>
-      <span class="shrink-0 whitespace-nowrap text-gray-400 text-lg font-bold"> 第{{ year }}回中文东方人气投票 </span>
-    </div>
-
-    <div v-if="honmeiMusic" class="mb-12">
-      <div
-        class="relative rounded-[2rem] p-8 text-white overflow-hidden shadow-lg"
-        :style="{ background: darkenColor(honmeiMusic.color, 0.2) }"
-      >
-        <div class="absolute top-0 right-0 w-32 h-32 overflow-hidden pointer-events-none">
-          <div
-            class="absolute top-5 -right-12 w-40 h-9 bg-black bg-opacity-30 flex items-center justify-center transform rotate-45 shadow-sm"
-          >
-            <HonmeiBadgeText small />
+  <article class="vote-card-template music-export-card font-sans">
+    <header class="vote-card-heading">
+      <h1>{{ title }}</h1>
+      <span>第{{ year }}回中文东方人气投票</span>
+    </header>
+    <template v-if="honmei">
+      <section class="vote-card-honmei" :style="musicColors">
+        <span class="vote-card-inner-line" />
+        <div class="vote-card-ribbon"><HonmeiBadgeText small /></div>
+        <div class="vote-card-honmei-row">
+          <div class="vote-card-hero-art">
+            <img :src="honmei.image" :alt="honmei.album" class="vote-card-image object-cover" />
+          </div>
+          <div class="vote-card-hero-copy">
+            <h2>{{ honmei.name }}</h2>
+            <p>{{ honmei.album }}</p>
           </div>
         </div>
-        <div class="flex items-center gap-8">
-          <div
-            class="w-36 h-36 rounded-full border-4 border-white border-opacity-60 overflow-hidden flex-shrink-0 bg-white"
-          >
-            <img :src="honmeiMusic.image" class="w-full h-full object-cover" />
-          </div>
-
-          <div class="flex-1 min-w-0">
-            <h2 class="text-5xl font-black mb-3 break-words whitespace-normal text-white">{{ honmeiMusic.name }}</h2>
-            <p class="text-xl font-bold opacity-90 break-words whitespace-normal text-white">
-              {{ honmeiMusic.album }}
-            </p>
-          </div>
+      </section>
+      <p v-if="showReason && honmei.reason.trim()" class="vote-card-reason" :style="musicColors">{{ honmei.reason }}</p>
+    </template>
+    <div v-if="others.length" class="vote-card-grid">
+      <div v-for="music in others" :key="music.slotIndex" class="vote-card-item" :style="musicColors">
+        <div class="vote-card-portrait">
+          <img :src="music.image" :alt="music.album" class="vote-card-image object-cover" />
         </div>
-
-        <div v-if="showReason && honmeiMusic.reason.trim()" class="mt-8 pt-5 border-t border-white border-opacity-30">
-          <p class="text-xl leading-relaxed opacity-95 break-words whitespace-pre-wrap text-white text-left -mt-1">
-            "{{ honmeiMusic.reason }}"
-          </p>
+        <div class="vote-card-names">
+          <b>{{ music.name }}</b>
+          <small>{{ music.album }}</small>
         </div>
       </div>
     </div>
-
-    <div class="grid grid-cols-3 gap-y-12 gap-x-6 mb-16">
-      <div v-for="(music, index) in otherMusics" :key="index" class="flex flex-col items-center text-center">
-        <div class="w-32 h-32 rounded-full p-1 border-4 mb-4 shadow-sm" :style="{ borderColor: music.color }">
-          <div class="w-full h-full rounded-full overflow-hidden bg-gray-100">
-            <img :src="music.image" class="w-full h-full object-cover" />
-          </div>
-        </div>
-
-        <div class="text-2xl font-black text-black break-words whitespace-normal w-full px-2">
-          {{ music.name }}
-        </div>
-        <p class="w-full text-gray-700">{{ music.album }}</p>
-      </div>
-    </div>
-
     <VoteCardFooter :show-qr="showQr" />
-  </div>
+  </article>
 </template>
+
 <script setup lang="ts">
 import { computed } from 'vue'
 import VoteCardFooter from './VoteCardFooter.vue'
 import HonmeiBadgeText from './HonmeiBadgeText.vue'
 import { palette } from '@/theme/colors'
+import { voteCardColors } from '../lib/cardColors'
 import type { CardEntry } from '../lib/types'
+import './voteCard.css'
+
 const props = defineProps<{
   entries: CardEntry[]
   title: string
@@ -73,49 +51,41 @@ const props = defineProps<{
   showReason?: boolean
   showQr?: boolean
 }>()
-const honmeiMusic = computed(() => props.entries.find((entry) => entry.isHonmei))
-const otherMusics = computed(() => props.entries.filter((entry) => !entry.isHonmei))
-function darkenColor(input: string | undefined, amount: number) {
-  const fallback = palette.fallback.character
-  const hex = /^#([0-9a-fA-F]{6})$/.exec(input || fallback)?.[1] || fallback.slice(1)
-  return (
-    '#' +
-    [0, 2, 4]
-      .map((i) =>
-        Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - amount))
-          .toString(16)
-          .padStart(2, '0')
-      )
-      .join('')
-  )
-}
+const honmei = computed(() => props.entries.find((entry) => entry.isHonmei))
+const others = computed(() => props.entries.filter((entry) => !entry.isHonmei))
+const musicColors = voteCardColors(palette.department.music)
 </script>
 
 <style scoped>
-.vote-card-template {
-  box-sizing: border-box;
-  overflow-wrap: anywhere;
-  color: var(--color-text);
+.music-export-card .vote-card-hero-art {
+  width: 174px;
 }
-.card-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 8px 16px;
+.music-export-card .vote-card-hero-art .vote-card-image {
+  width: 152px;
+  height: 152px;
+  border: 2px solid white;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
 }
-.vote-card-template h1 {
-  flex: 0 0 auto;
-  width: max-content;
-  max-width: 100%;
-  min-width: 0;
-  margin-right: auto;
+.music-export-card .vote-card-hero-copy h2 {
+  font-size: 31px;
+  line-height: 1.28;
 }
-.vote-card-template h1 + span {
-  width: auto;
-  flex-shrink: 0;
-  text-align: left;
+.music-export-card .vote-card-hero-copy p {
+  font-size: 17px;
 }
-.vote-card-template .relative.rounded-\[2rem\] {
-  padding-top: 72px;
+.music-export-card .vote-card-item {
+  min-height: 94px;
+  gap: 11px;
+  padding: 8px 9px;
+}
+.music-export-card .vote-card-portrait,
+.music-export-card .vote-card-portrait .vote-card-image {
+  width: 74px;
+  height: 74px;
+  border-radius: 7px;
+}
+.music-export-card .vote-card-names b {
+  font-size: 17px;
 }
 </style>
