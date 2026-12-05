@@ -1,5 +1,5 @@
 <template>
-  <div class="baseBoxRoundedShadow relative p-1 pt-5">
+  <div class="vote-edit-card relative h-full flex flex-col p-1 pt-5 md:pt-4">
     <button
       type="button"
       class="absolute right-0 top-0 cursor-pointer bg-transparent text-textaccent shadow-none opacity-100 hover:bg-accent-color-100"
@@ -8,15 +8,15 @@
     >
       <icon-uil-times />
     </button>
-    <div class="aspect-ratio-1/1 rounded-xl overflow-hidden border border-accent-color-600">
-      <img class="object-contain" :src="music.image ? music.image : MusicImages" />
+    <div class="w-full md:max-w-24 mx-auto">
+      <div class="aspect-ratio-1/1 rounded-xl overflow-hidden border border-accent-color-600">
+        <img class="object-contain" :src="music.image ? music.image : MusicImages" />
+      </div>
     </div>
-    <div class="p-1 pb-0 line-clamp-2 whitespace-pre-wrap text-center text-xs h-9 md:text-base md:h-13">
+    <div class="music-card-name p-1 pb-0 line-clamp-2 whitespace-pre-wrap break-words text-center text-xs md:text-sm">
       {{ music.name }}
     </div>
-    <button class="vote-secondary-button w-full py-1 text-sm md:text-base" @click="openReasonBox()">
-      编辑投票理由
-    </button>
+    <button class="vote-secondary-button w-full mt-auto py-1 text-sm" @click="openReasonBox()">编辑投票理由</button>
   </div>
   <VoteMessageBox v-model:open="reasonBoxOpen" :title="reasonTitle">
     <div class="space-y-3 py-5">
@@ -81,3 +81,11 @@ function closeMusicCard(): void {
   musics.value.push(new Music())
 }
 </script>
+
+<style lang="postcss" scoped>
+.music-card-name {
+  line-height: 1rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+}
+</style>

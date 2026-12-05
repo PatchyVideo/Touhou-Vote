@@ -1,71 +1,73 @@
 <template>
-  <div class="baseBoxRoundedShadow p-1 space-y-2">
-    <div class="flex justify-between items-center">
-      <div>
-        {{ '投票位' + (indexOfCouple + 1) }}
-        <span v-if="couple.honmei" class="rounded px-1 text-accent-color-700 bg-accent-color-200">本命</span>
-      </div>
-      <button
-        type="button"
-        class="cursor-pointer bg-transparent text-textaccent shadow-none opacity-100 hover:bg-accent-color-100"
-        aria-label="移除组合"
-        @click="closeCard()"
-      >
-        <icon-uil-times />
-      </button>
-    </div>
-    <div class="innerBox p-1 flex overflow-hidden">
-      <transition-group name="characterList">
-        <div
-          v-for="(character, index) in charactersValid"
-          :key="index"
-          class="baseBoxRoundedShadow relative min-w-[calc(33.3%-0.5rem)] p-1 pt-5 m-1"
+  <div class="vote-edit-card couple-card p-3 flex flex-col gap-3 h-full" :class="{ 'is-honmei': couple.honmei }">
+    <div class="flex items-center justify-between gap-2">
+      <div class="font-medium">{{ '投票位' + (indexOfCouple + 1) }}</div>
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          class="cp-toggle flex items-center gap-1 px-2 text-sm"
+          :aria-pressed="couple.honmei"
+          :aria-label="couple.honmei ? '撤销本命' : '选为本命'"
+          @click="chooseAsHonmei()"
         >
-          <button
-            type="button"
-            class="absolute right-0 top-0 cursor-pointer bg-transparent text-textaccent shadow-none opacity-100 hover:bg-accent-color-100"
-            :aria-label="'移除角色 ' + character.name"
-            @click="deleteCharacter(index)"
-          >
-            <icon-uil-times />
-          </button>
-          <div
-            class="character-image relative w-full aspect-ratio-1/1 rounded-xl border border-accent-color-600 overflow-hidden"
-            :class="{ 'before:hidden': couple.seme != index }"
-          >
-            <img class="w-full object-contain" :src="character.image ? character.image : characterImages" />
+          <icon-uil-star />
+          {{ couple.honmei ? '本命（撤销）' : '选为本命' }}
+        </button>
+        <button type="button" class="cp-remove" aria-label="移除组合" @click="closeCard()">
+          <icon-uil-times />
+        </button>
+      </div>
+    </div>
+    <transition-group name="characterList" tag="div" class="grid grid-cols-3 gap-2">
+      <div
+        v-for="(character, index) in charactersValid"
+        :key="index"
+        class="relative min-w-0 flex flex-col items-center"
+      >
+        <button
+          type="button"
+          class="cp-remove cp-member-remove absolute right-0 top-0 z-1"
+          :aria-label="'移除角色 ' + character.name"
+          @click="deleteCharacter(index)"
+        >
+          <icon-uil-times />
+        </button>
+        <div class="w-full max-w-24 px-2">
+          <div class="character-image w-full aspect-ratio-1/1 rounded-xl overflow-hidden">
+            <img class="w-full h-full object-contain" :src="character.image ? character.image : characterImages" />
           </div>
-          <div class="p-1 truncate text-center text-xs md:text-base">
-            {{ character.name }}
-          </div>
-          <button class="w-full py-1 text-sm md:text-base" @click="chooseAsSeme(index)">
-            {{ couple.seme === index ? '撤销' : '选为主动' }}
-          </button>
+        </div>
+        <div class="w-full px-1 py-1 text-center text-xs md:text-sm truncate" :title="character.name">
+          {{ character.name }}
         </div>
         <button
-          v-if="moreCharacterCanBeSelected"
-          key="add"
           type="button"
-          class="baseBoxRoundedShadow min-w-[calc(33.3%-0.5rem)] p-1 pt-5 pb-8 m-1 flex flex-col cursor-pointer text-textaccent bg-white opacity-100 hover:bg-accent-color-100"
-          @click="emit('select-members')"
+          class="cp-toggle w-full max-w-32 mt-auto text-xs md:text-sm"
+          :aria-pressed="couple.seme === index"
+          :aria-label="couple.seme === index ? '撤销主动 ' + character.name : '选为主动 ' + character.name"
+          @click="chooseAsSeme(index)"
         >
-          <div class="w-1/2 aspect-ratio-1/1 mx-auto">
-            <icon-uil-plus class="w-full" />
-          </div>
-          <div class="p-1 truncate text-center text-xs md:text-base">添加角色</div>
+          {{ couple.seme === index ? '主动（撤销）' : '选为主动' }}
         </button>
-      </transition-group>
-    </div>
-    <div class="p-2 pt-0">
-      <input
-        ref="reasonInput"
-        v-model="couple.reason"
-        placeholder="点此填写理由（可选）"
-        class="innerBox p-1 truncate w-full ring ring-accent-color-300 outline-none"
-        type="text"
-      />
-    </div>
-    <button @click="chooseAsHonmei()" class="w-full py-1">{{ couple.honmei ? '撤销本命' : '选为本命' }}</button>
+      </div>
+      <button
+        v-if="moreCharacterCanBeSelected"
+        key="add"
+        type="button"
+        class="cp-add rounded-lg min-w-0 flex flex-col items-center justify-center gap-1 py-4 text-sm"
+        @click="emit('select-members')"
+      >
+        <icon-uil-plus class="text-2xl" />
+        <span>添加角色</span>
+      </button>
+    </transition-group>
+    <input
+      v-model="couple.reason"
+      placeholder="点此填写理由（可选）"
+      aria-label="投票理由（可选）"
+      class="cp-reason rounded-md px-2 py-1.5 w-full text-sm mt-auto"
+      type="text"
+    />
   </div>
 </template>
 
@@ -135,9 +137,66 @@ function closeCard(): void {
 </script>
 
 <style lang="postcss" scoped>
-.character-image::before {
-  content: '主动';
-  @apply absolute z-1 -right-9 top-1.5 md:top-1 transform transform-gpu rotate-45 px-10 md:py-0.5 origin-center bg-accent-color-600 bg-opacity-90 text-white text-xs md:text-base;
+.couple-card.is-honmei {
+  border-color: var(--color-accent-500);
+}
+.character-image {
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent-600);
+}
+.cp-toggle,
+.cp-remove,
+.cp-add {
+  background: transparent;
+  color: var(--color-text);
+  box-shadow: none;
+  opacity: 1;
+  transition: background-color 150ms, color 150ms, border-color 150ms;
+}
+.cp-toggle {
+  min-height: 32px;
+  border: 1px solid var(--color-accent-300);
+  border-radius: 6px;
+}
+.cp-toggle:hover,
+.cp-remove:hover,
+.cp-add:hover {
+  background: var(--color-accent-100);
+  color: var(--color-accent-800);
+}
+.cp-toggle[aria-pressed='true'] {
+  background: var(--color-accent-200);
+  color: var(--color-accent-800);
+  border-color: var(--color-accent-500);
+  font-weight: 500;
+}
+.cp-remove {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+.cp-member-remove {
+  background: var(--color-surface);
+}
+.cp-add {
+  border: 1px dashed var(--color-accent-300);
+  min-height: 100px;
+}
+.cp-reason {
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent-300);
+  color: var(--color-text);
+}
+.cp-reason::placeholder {
+  color: var(--color-text-muted);
+}
+.cp-toggle:focus-visible,
+.cp-remove:focus-visible,
+.cp-add:focus-visible,
+.cp-reason:focus-visible {
+  outline: 2px solid var(--color-accent-600);
+  outline-offset: 2px;
 }
 .characterList-enter-active,
 .characterList-leave-active {

@@ -1,6 +1,6 @@
 <template>
-  <div class="baseBoxRoundedShadow relative w-full p-1 flex">
-    <div class="w-2/5 max-w-32 md:max-w-64">
+  <div class="vote-edit-card relative w-full p-1 flex">
+    <div class="w-2/5 max-w-32 md:w-24 md:max-w-24 flex-shrink-0">
       <div class="border rounded-xl overflow-hidden aspect-ratio-1/1 border-accent-color-600">
         <img class="object-contain" :src="musicHonmei.image ? musicHonmei.image : MusicImages" />
       </div>

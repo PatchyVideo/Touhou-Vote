@@ -13,29 +13,31 @@
         <span>正在加载 CP 投票数据…</span>
       </div>
     </div>
-    <div v-else class="md:flex-grow flex flex-wrap md:content-center p-1 space-y-2 md:w-1/2 3xl:w-1/4 md:m-auto">
+    <div v-else class="w-full max-w-[1120px] mx-auto flex flex-col p-1 space-y-2 md:p-4 md:space-y-3">
       <div class="baseBoxRoundedShadow p-1 w-full space-y-2">
-        <div class="p-1 flex justify-between items-center md:text-base xl:text-xl 2xl:text-2xl">
+        <div class="p-1 flex justify-between items-center gap-2 md:text-lg">
           <div>{{ '角色组合(' + couplesValid.length + '/' + CPVOTENUM + ')' }}</div>
-          <div
-            class="text-base text-accent-color-600 underline cursor-pointer transition transition-colors hover:text-accent-color-800"
-            @click="() => (noticeOpen = true)"
+          <button
+            type="button"
+            class="vote-secondary-button h-8 px-2 inline-flex items-center gap-1 text-sm whitespace-nowrap"
+            @click="noticeOpen = true"
           >
-            投票须知
-          </div>
+            <icon-uil-info-circle />
+            <span>投票须知</span>
+          </button>
         </div>
-        <div class="innerBox p-2 space-y-2">
+        <div class="innerBox p-2 space-y-3">
           <transition name="couple" mode="out-in">
-            <div v-if="!couplesValid.length" key="no-selecting" class="w-full text-center py-10 space-y-2">
+            <div v-if="!couplesValid.length" key="no-selecting" class="w-full text-center py-10 space-y-2 md:py-6">
               <div>请点击下方的按钮</div>
               <div>选择一对您喜欢的CP吧!</div>
             </div>
             <div v-else key="selecting">
-              <transition-group name="coupleList" tag="div">
+              <transition-group name="coupleList" tag="div" class="grid grid-cols-1 lg:grid-cols-2 gap-3">
                 <div
                   v-for="(_couple, index) in couplesValid"
                   :key="index"
-                  class="transition transition-all duration-200 mb-2"
+                  class="min-w-0 transition transition-all duration-200"
                 >
                   <CoupleCard
                     v-model:couple="couplesValid[index]"
@@ -50,7 +52,7 @@
             <button
               v-if="couplesValid.length < CPVOTENUM"
               type="button"
-              class="baseBoxRoundedShadow w-full text-center cursor-pointer select-none p-2 text-textaccent bg-white opacity-100 hover:bg-accent-color-100"
+              class="vote-secondary-button w-full flex items-center justify-center gap-2 cursor-pointer select-none p-3"
               @click="addCouple()"
             >
               <icon-uil-plus class="text-lg" />
@@ -62,7 +64,7 @@
 
       <button
         :class="{ buttonDisabled: !couplesValid.length }"
-        class="w-full py-2 flex items-center space-x-1 justify-center"
+        class="w-full md:w-48 md:mx-auto py-2 flex items-center space-x-1 justify-center"
         @click="checkVote()"
       >
         {{ couplesValid.length ? '提交!' : '请投票' }}

@@ -13,15 +13,15 @@
         <span>正在加载角色投票数据…</span>
       </div>
     </div>
-    <div v-else class="md:flex-grow flex flex-wrap md:content-center p-1 space-y-2 md:w-1/2 3xl:w-1/4 md:m-auto">
+    <div v-else class="w-full max-w-[1120px] mx-auto flex flex-col p-1 space-y-2 md:p-4 md:space-y-3">
       <transition name="characterHonmei" mode="out-in">
         <div v-if="charactersVoted.length" class="baseBoxRoundedShadow p-1 w-full">
-          <div class="p-1 flex justify-between md:text-base xl:text-xl 2xl:text-2xl">
+          <div class="p-1 flex justify-between items-center gap-2 md:text-lg">
             <div>本命角色</div>
             <button
               v-show="characterHonmei.id != character0.id"
               type="button"
-              class="cursor-pointer bg-transparent text-textaccent shadow-none opacity-100 hover:bg-accent-color-100"
+              class="vote-secondary-button h-8 px-2 inline-flex items-center gap-1 text-sm whitespace-nowrap"
               aria-label="更换本命角色"
               @click="
                 () => {
@@ -31,13 +31,14 @@
               "
             >
               <icon-uil-arrows-h />
+              <span>更换本命</span>
             </button>
           </div>
           <div class="innerBox p-2">
             <div v-if="characterHonmei.id != character0.id" key="selecting">
-              <CharacterHonmeiCard v-model:character-honmei="characterHonmei" class="opacity-80" />
+              <CharacterHonmeiCard v-model:character-honmei="characterHonmei" />
             </div>
-            <div v-else key="no-selecting" class="w-full text-center py-10 space-y-2">
+            <div v-else key="no-selecting" class="w-full text-center py-10 space-y-2 md:py-4">
               <div>可以从喜欢的角色中选择一位</div>
               <button
                 type="button"
@@ -59,7 +60,7 @@
       </transition>
 
       <div class="baseBoxRoundedShadow p-1 w-full">
-        <div class="p-1 flex justify-between md:text-base xl:text-xl 2xl:text-2xl">
+        <div class="p-1 flex justify-between md:text-lg">
           <div>
             {{
               '我喜欢的角色(' +
@@ -70,7 +71,11 @@
           </div>
         </div>
         <div class="innerBox w-full p-1">
-          <transition-group name="characterList" tag="div" class="grid grid-cols-3 auto-rows-fr gap-2 p-1">
+          <transition-group
+            name="characterList"
+            tag="div"
+            class="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 auto-rows-fr gap-2 p-1"
+          >
             <div
               v-for="(character, index) in charactersVotedWithoutHonmei"
               :key="character.id"
@@ -82,7 +87,7 @@
               v-if="charactersVotedNumber < CHARACTERVOTENUM"
               key="add"
               type="button"
-              class="baseBoxRoundedShadow min-w-0 p-1 pt-5 pb-8 flex flex-col justify-center text-textaccent bg-white opacity-100 hover:bg-accent-color-100"
+              class="vote-edit-card shadow-none min-w-0 p-1 pt-5 pb-8 md:py-4 flex flex-col justify-center text-textaccent bg-white opacity-100 hover:bg-accent-color-100"
               @click="
                 () => {
                   characterHonmeiIsSelected = false
@@ -90,7 +95,7 @@
                 }
               "
             >
-              <div class="w-1/2 aspect-ratio-1/1 mx-auto">
+              <div class="w-1/2 md:max-w-14 aspect-ratio-1/1 mx-auto">
                 <icon-uil-plus class="w-full" />
               </div>
               <div class="w-full p-1 truncate text-center text-xs md:text-base">添加角色</div>
@@ -99,7 +104,7 @@
         </div>
       </div>
       <button
-        class="w-full py-2 flex items-center space-x-1 justify-center"
+        class="w-full md:w-48 md:mx-auto py-2 flex items-center space-x-1 justify-center"
         :class="{ buttonDisabled: !charactersVotedNumber }"
         @click="charactersVotedNumber ? (confirmBoxOpen = true) : ''"
       >
