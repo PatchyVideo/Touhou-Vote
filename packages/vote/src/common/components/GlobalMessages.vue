@@ -13,7 +13,12 @@
     :key="index + msg.text"
     title="提示"
     :open="true"
-    @update:open="() => closeConfirm(msg)"
+    @update:open="
+      () => {
+        closeConfirm(msg)
+        msg.onCancel?.()
+      }
+    "
   >
     <div class="p-2" v-text="msg.text"></div>
     <div class="flex justify-center gap-2">

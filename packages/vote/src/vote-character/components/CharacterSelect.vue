@@ -6,7 +6,14 @@
     >
       <div class="flex justify-between border-b">
         <div>请选择角色</div>
-        <icon-uil-times class="cursor-pointer" @click="loading || close()"></icon-uil-times>
+        <button
+          type="button"
+          class="bg-transparent text-textaccent shadow-none opacity-100 hover:bg-accent-color-100"
+          aria-label="关闭选择框"
+          @click="loading || close()"
+        >
+          <icon-uil-times />
+        </button>
       </div>
 
       <div v-if="!characterHonmeiIsSelected" class="flex justify-between items-center">

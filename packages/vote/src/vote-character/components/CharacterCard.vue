@@ -1,6 +1,13 @@
 <template>
   <div class="baseBoxRoundedShadow relative p-1 pt-5">
-    <icon-uil-times class="absolute right-0 top-0 cursor-pointer" @click="closeCharacterCard()"></icon-uil-times>
+    <button
+      type="button"
+      class="absolute right-0 top-0 cursor-pointer bg-transparent text-textaccent shadow-none opacity-100 hover:bg-accent-color-100"
+      aria-label="移除角色"
+      @click="closeCharacterCard()"
+    >
+      <icon-uil-times />
+    </button>
     <div class="w-full">
       <div class="aspect-ratio-1/1 rounded-xl border border-accent-color-600">
         <img class="object-contain" :src="character.image ? character.image : characterImages" />

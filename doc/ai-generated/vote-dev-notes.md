@@ -49,6 +49,14 @@
 - 投票页读取“已提交投票数据”时，当前已经不再使用 `@vue/apollo-composable` 已弃用的 `useResult()`，而是直接用 `computed(() => result.value?.field ?? null)` 做结果映射。
 - `typePolicies` 和 schema 生成文件位于 `src/graphql/__generated__`，代码生成配置是 `src/graphql/codegen.yml`。
 
+## 投票选择、确认与失败恢复
+
+- 三个部门独立等待相关候选和已提交数据。候选加载错误按角色、音乐隔离（CP 复用角色数据）；失败后页面内重试只重新获取失败部分，不清理本地草稿。
+- CP 的主动方为有效成员的下标，删除其前面的成员时下标递减，删除主动方时撤销；提交时只从有效成员取主动方 ID。确认页与编辑页使用同一票位编号，包含普通和本命 CP 的理由。
+- 角色本命卡在当前本命对象切换时同步输入框理由，避免沿用上一个本命的理由。
+- `VoteMessageBox` 根据视口居中限高，确认列表独立滚动；三个部门的确认按钮通过 footer slot 保持可见。共享消息可通过关闭按钮或 Esc 逐层关闭，错误消息不会同时关闭下面的投票确认。
+- Apollo mutation 的 `onError` 负责唯一的异常反馈，网络错误有明确文案；仅正常返回但结果不是 true 时提示提交未成功。失败不更新已提交快照，保留确认状态及草稿，单飞锁释放后可以重试。
+
 ## 登录与验证码错误提示
 - 登录框与账号设置共用 `src/common/lib/aliyunCaptcha.ts`。验证码网络异常关闭 SDK 默认提示（`showErrorTip: false`），避免“网络不给力请刷新重试”的黑色提示与项目主题弹窗同时出现。
 - 本次仅关闭 SDK 默认网络错误提示，保留现有验证、取消及初始化超时处理；后端错误仍通过 `popMessageText` → `GlobalMessages` → `VoteMessageBox` 显示主题提示。

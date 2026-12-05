@@ -5,7 +5,14 @@
         {{ '投票位' + (indexOfCouple + 1) }}
         <span v-if="couple.honmei" class="rounded px-1 text-accent-color-700 bg-accent-color-200">本命</span>
       </div>
-      <icon-uil-times class="cursor-pointer" @click="closeCard()"></icon-uil-times>
+      <button
+        type="button"
+        class="cursor-pointer bg-transparent text-textaccent shadow-none opacity-100 hover:bg-accent-color-100"
+        aria-label="移除组合"
+        @click="closeCard()"
+      >
+        <icon-uil-times />
+      </button>
     </div>
     <div class="innerBox p-1 flex overflow-hidden">
       <transition-group name="characterList">
@@ -14,10 +21,14 @@
           :key="index"
           class="baseBoxRoundedShadow relative min-w-[calc(33.3%-0.5rem)] p-1 pt-5 m-1"
         >
-          <icon-uil-times
-            class="absolute right-0 top-0 cursor-pointer"
+          <button
+            type="button"
+            class="absolute right-0 top-0 cursor-pointer bg-transparent text-textaccent shadow-none opacity-100 hover:bg-accent-color-100"
+            :aria-label="'移除角色 ' + character.name"
             @click="deleteCharacter(index)"
-          ></icon-uil-times>
+          >
+            <icon-uil-times />
+          </button>
           <div
             class="character-image relative w-full aspect-ratio-1/1 rounded-xl border border-accent-color-600 overflow-hidden"
             :class="{ 'before:hidden': couple.seme != index }"
@@ -31,16 +42,18 @@
             {{ couple.seme === index ? '撤销' : '选为主动' }}
           </button>
         </div>
-        <div
+        <button
           v-if="moreCharacterCanBeSelected"
-          class="baseBoxRoundedShadow min-w-[calc(33.3%-0.5rem)] p-1 pt-5 pb-8 m-1 flex flex-col cursor-pointer"
+          key="add"
+          type="button"
+          class="baseBoxRoundedShadow min-w-[calc(33.3%-0.5rem)] p-1 pt-5 pb-8 m-1 flex flex-col cursor-pointer text-textaccent bg-white opacity-100 hover:bg-accent-color-100"
           @click="characterSelectOpen = true"
         >
           <div class="w-1/2 aspect-ratio-1/1 mx-auto">
             <icon-uil-plus class="w-full" />
           </div>
           <div class="p-1 truncate text-center text-xs md:text-base">添加角色</div>
-        </div>
+        </button>
       </transition-group>
     </div>
     <div class="p-2 pt-0">
@@ -120,7 +133,10 @@ function chooseAsHonmei() {
 }
 
 function deleteCharacter(index: number): void {
-  couple.value.characters.splice(index, 1)
+  if (couple.value.seme === index) couple.value.seme = -1
+  else if (couple.value.seme > index) couple.value.seme--
+  const characterIndex = couple.value.characters.indexOf(charactersValid.value[index])
+  couple.value.characters.splice(characterIndex, 1)
   couple.value.characters.push(new Character())
   characterSelected.value = couple.value.characters[charactersValid.value.length]
 }
