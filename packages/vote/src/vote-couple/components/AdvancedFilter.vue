@@ -1,44 +1,42 @@
 <template>
-  <transition name="advancedFilter">
-    <div
-      v-if="open"
-      class="baseBoxRoundedShadow fixed top-1/8 left-0 right-0 h-3/5 flex flex-col p-3 z-53 space-y-2 w-4/5 mx-auto md:w-1/3 text-sm md:text-base xl:text-xl 2xl:text-2xl"
-    >
-      <div class="flex justify-between border-b">
-        <div>高级筛选</div>
-        <icon-uil-times class="cursor-pointer" @click="cancelFilter()"></icon-uil-times>
-      </div>
-      <div class="flex-grow overflow-y-auto p-2 flex flex-col space-y-3">
-        <div>初登场作品种类：</div>
-        <div class="flex flex-wrap space-x-3">
-          <div
-            v-for="(kind, index) in kinds"
-            :key="index"
-            class="cursor-pointer rounded shadow py-1 px-2 mb-2 transition transition-colors select-none"
-            :class="{
-              'ring ring-accent-color-600 bg-accent-color-600 text-white':
-                filterForKindTem.findIndex((filterKind) => filterKind.value === kind.value) != -1,
-            }"
-            @click="updateFilterForKindTem(kind)"
+  <section
+    v-if="open"
+    class="flex-shrink-0 max-h-[40vh] overflow-y-auto rounded-lg border border-accent-color-300 bg-accent-color-100 p-3 space-y-3"
+    aria-label="筛选条件"
+  >
+    <div class="flex flex-col lg:flex-row lg:items-end gap-3">
+      <div class="flex-1 min-w-0 space-y-2">
+        <div class="font-medium text-sm">初登场作品种类</div>
+        <div class="flex flex-wrap gap-2">
+          <button
+            v-for="kind in kinds"
+            :key="kind.value"
+            type="button"
+            class="filter-kind px-3 py-1 rounded text-sm"
+            :aria-pressed="filterForKindTem.some((item) => item.value === kind.value)"
+            @click="toggleKind(kind)"
           >
             {{ kind.name }}
-          </div>
+          </button>
         </div>
-        <div>初登场作品：</div>
-        <VoteSelect v-model:selected="workSelectedTem" :item-list="worksListAfterFilterTem" />
-        <div
-          class="text-right text-accent-color-600 transition transition-colors cursor-pointer hover:text-accent-color-800"
-          @click="resetFilter()"
+      </div>
+      <label class="block w-full lg:w-1/3 space-y-2 min-w-0">
+        <span class="block font-medium text-sm">初登场作品</span>
+        <select
+          v-model="workSelectedTem"
+          class="w-full border border-accent-color-300 rounded bg-white px-2 py-2 text-sm"
         >
-          重置条件
-        </div>
-      </div>
-      <div class="p-2 border-t">
-        <button class="w-full py-2 justify-center" @click="commitFilter()">确定</button>
-      </div>
+          <option :value="{ name: '', value: '' }">全部作品</option>
+          <option v-for="item in worksListAfterFilterTem" :key="item.name" :value="item">{{ item.name }}</option>
+        </select>
+      </label>
     </div>
-  </transition>
-  <Mask v-model:open="open" :z-index="52" />
+    <div class="flex items-center justify-end gap-2 text-sm">
+      <button type="button" class="filter-secondary px-3 py-2 mr-auto" @click="resetFilter()">重置条件</button>
+      <button type="button" class="filter-secondary px-3 py-2" @click="cancelFilter()">取消</button>
+      <button type="button" class="px-4 py-2" @click="commitFilter()">应用筛选</button>
+    </div>
+  </section>
 </template>
 
 <script lang="ts" setup>
@@ -57,8 +55,6 @@ import {
   workSelectedTem,
   worksListAfterFilterTem,
 } from '@/vote-couple/lib/workList'
-import VoteSelect from '@/common/components/VoteSelect.vue'
-import Mask from '@/common/components/Mask.vue'
 
 const props = defineProps({
   open: {
@@ -74,7 +70,21 @@ function close(): void {
   open.value = false
 }
 
-watch(filterForKindTem, resetWorkSelectedTem)
+watch(
+  open,
+  (isOpen) => {
+    if (isOpen) {
+      getFilterForKindTem()
+      getWorkSelectedTem()
+    }
+  },
+  { immediate: true }
+)
+
+function toggleKind(kind: { name: string; value: string }): void {
+  updateFilterForKindTem(kind)
+  resetWorkSelectedTem()
+}
 
 function cancelFilter(): void {
   getFilterForKindTem()
@@ -93,13 +103,15 @@ function resetFilter(): void {
 }
 </script>
 <style lang="postcss" scoped>
-.advancedFilter-enter-active,
-.advancedFilter-leave-active {
-  @apply transition-all duration-200;
+.filter-kind,
+.filter-secondary {
+  @apply bg-white text-textaccent border border-accent-color-300 shadow-none opacity-100 transition-none;
 }
-
-.advancedFilter-enter-from,
-.advancedFilter-leave-to {
-  @apply opacity-0;
+.filter-kind[aria-pressed='true'] {
+  @apply bg-accent-color-600 text-white border-accent-color-600;
+}
+.filter-kind:hover,
+.filter-secondary:hover {
+  @apply border-accent-color-700;
 }
 </style>

@@ -5,6 +5,7 @@
       type="button"
       class="baseBoxRoundedShadow flex justify-between cursor-pointer p-1 md:px-3 w-full bg-white text-textaccent opacity-100 hover:bg-accent-color-100"
       :aria-expanded="!listHidden"
+      :class="{ 'selector-toolbar-control gap-1': compact }"
       @click="listHidden = !listHidden"
     >
       {{ selected.name === '' ? selectedName : selected.name }}
@@ -65,6 +66,10 @@ const props = defineProps({
       }
     },
     required: true,
+  },
+  compact: {
+    type: Boolean,
+    default: false,
   },
   selectedName: {
     type: String,

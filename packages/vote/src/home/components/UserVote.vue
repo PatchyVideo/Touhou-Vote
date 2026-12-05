@@ -70,7 +70,7 @@ const VoteList = [
     icon: 'https://image.touhou.ai/i/2026/09/04/6a9a1c884e8d4.png',
     desc: '为喜欢的角色投票',
     state: () => characterSubmissionState.value,
-    buttontext: () => (voteCharacterComplete.value ? '修改结果' : '开始投票'),
+    buttontext: () => (voteCharacterComplete.value ? '修改投票' : '开始投票'),
     buttonFunction: () => voteCharacter(),
   },
   {
@@ -80,7 +80,7 @@ const VoteList = [
     icon: 'https://image.touhou.ai/i/2026/09/24/6ab480dd9de47.png',
     desc: '为喜欢的音乐投票',
     state: () => musicSubmissionState.value,
-    buttontext: () => (voteMusicComplete.value ? '修改结果' : '开始投票'),
+    buttontext: () => (voteMusicComplete.value ? '修改投票' : '开始投票'),
     buttonFunction: () => voteMusic(),
   },
   {
@@ -90,7 +90,7 @@ const VoteList = [
     icon: 'https://image.touhou.ai/i/2026/10/08/6ac754d10287d.png',
     desc: '为喜欢的角色组合投票',
     state: () => coupleSubmissionState.value,
-    buttontext: () => (voteCoupleComplete.value ? '修改结果' : '开始投票'),
+    buttontext: () => (voteCoupleComplete.value ? '修改投票' : '开始投票'),
     buttonFunction: () => voteCouple(),
   },
 ]

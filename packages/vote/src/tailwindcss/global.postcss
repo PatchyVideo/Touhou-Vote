@@ -73,6 +73,11 @@ input[type='radio'] {
   @apply rounded-xl;
 }
 
+/* Candidate selection toolbar controls share a compact size and radius. */
+.selector-toolbar-control {
+  @apply h-8 rounded-md text-sm items-center whitespace-nowrap;
+}
+
 ::selection {
   background-color: theme('colors.accent-color.200');
   color: theme('colors.accent-color.900');

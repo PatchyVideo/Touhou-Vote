@@ -37,7 +37,11 @@
                   :key="index"
                   class="transition transition-all duration-200 mb-2"
                 >
-                  <CoupleCard v-model:couple="couplesValid[index]" :index-of-couple="index" />
+                  <CoupleCard
+                    v-model:couple="couplesValid[index]"
+                    :index-of-couple="index"
+                    @select-members="openCoupleSelection(index)"
+                  />
                 </div>
               </transition-group>
             </div>
@@ -65,19 +69,26 @@
       </button>
     </div>
   </div>
+  <CharacterSelect
+    v-if="selectedCouple"
+    v-model:open="characterSelectOpen"
+    :couple-selected="selectedCouple"
+    :index-of-couple="couplesValid.indexOf(selectedCouple)"
+    @select="addCoupleMember"
+  />
   <VoteMessageBox v-if="pageDataReady" v-model:open="noticeOpen" title="投票须知">
     <div class="flex flex-col overflow-auto">
       <div class="space-y-1 p-2">
         <p>CP选取规则：</p>
         <div>
-          1. CP最低2人，最高3人 <br />
+          1. 每组 CP 最少 2 人，最多 3 人 <br />
           <div class="pl-8">
-            (1)可选取三个不同的角色 <br />
-            (2)可选取最高两个相同的角色，且此时不允许选取第三个角色 <br />
-            (3)同样的角色即使主动方不同也视为同样的CP <br />
+            (1)三人 CP 必须由三个不同的角色组成 <br />
+            (2)二人 CP 可以重复选择同一个角色，此时不能添加第三人 <br />
+            (3)包含相同角色的组合视为同一 CP，不区分角色顺序和主动方 <br />
           </div>
-          2. CP一共可投0-4票，排名不分先后，可从4票中选出一票作为本命票 <br />
-          3. CP中可以选择其中的0～1位为攻
+          2. CP 最多可投 4 组，排名不分先后，可从已选组合中选一组作为本命 <br />
+          3. 每组 CP 可选择一位主动方，也可以不选
         </div>
       </div>
       <button class="w-full py-2 flex items-center space-x-1 justify-center" @click="() => (noticeOpen = false)">
@@ -126,6 +137,9 @@ import { CPVOTENUM, couples, updateVotecouple } from '@/vote-couple/lib/voteData
 import { couplesValid } from '@/vote-couple/lib/coupleList'
 import NavVote from '@/common/components/NavVote.vue'
 import CoupleCard from '@/vote-couple/components/CoupleCard.vue'
+import CharacterSelect from '@/vote-couple/components/CharacterSelect.vue'
+import type { Couple } from '@/vote-couple/lib/couple'
+import { canAddCoupleMember } from '@/vote-couple/lib/memberSelection'
 import VoteMessageBox from '@/common/components/VoteMessageBox.vue'
 import type { Character } from '@/vote-character/lib/character'
 import { character0 } from '@/vote-character/lib/character'
@@ -233,8 +247,31 @@ watch(
   { immediate: true }
 )
 
+const selectedCouple = ref<Couple | null>(null)
+const characterSelectOpen = ref(false)
+
+function openCoupleSelection(index: number): void {
+  const couple = couplesValid.value[index]
+  if (!couple || !canAddCoupleMember(computeCharactersValid(couple.characters).map((character) => character.id))) return
+  selectedCouple.value = couple
+  characterSelectOpen.value = true
+}
+
 function addCouple(): void {
-  couples.value[couplesValid.value.length].valid = true
+  const index = couples.value.findIndex((couple) => !couple.valid)
+  if (index < 0) return
+  const couple = couples.value[index]
+  couple.valid = true
+  openCoupleSelection(couplesValid.value.indexOf(couple))
+}
+
+function addCoupleMember(character: Character): void {
+  const couple = selectedCouple.value
+  if (!couple || !couple.valid || character.id === character0.id) return
+  const ids = computeCharactersValid(couple.characters).map((member) => member.id)
+  if (!canAddCoupleMember(ids, character.id)) return
+  const index = couple.characters.findIndex((member) => member.id === character0.id)
+  if (index >= 0) couple.characters[index] = character
 }
 
 const confirmBoxOpen = ref(false)
@@ -246,7 +283,7 @@ function computeCharactersValid(characterList: Character[]): Character[] {
 function checkVote(): void {
   for (let i = 0; i < couplesValid.value.length; i++)
     if (computeCharactersValid(couplesValid.value[i].characters).length < 2) {
-      popMessageText('投票位' + (i + 1) + '选择的角色数量小于两个！')
+      popMessageText(`第 ${i + 1} 组 CP 至少需要 2 名 角色！`)
       return
     }
   for (let i = 0; i < couplesValid.value.length; i++)
@@ -256,7 +293,7 @@ function checkVote(): void {
         couplesValid.value[i].characters[2].id === couplesValid.value[i].characters[1].id ||
         couplesValid.value[i].characters[1].id === couplesValid.value[i].characters[0].id)
     ) {
-      popMessageText('投票位' + (i + 1) + '不能填写两个相同的角色！（相同的角色只允许二人CP）')
+      popMessageText(`第 ${i + 1} 组 的相同角色只允许二人CP！`)
       return
     }
   for (let i = 0; i < couplesValid.value.length; i++)
@@ -288,7 +325,7 @@ function checkVote(): void {
         ) {
           continue
         }
-        popMessageText('投票位' + (i + 1) + '投票位' + (j + 1) + '重复！')
+        popMessageText(`第 ${i + 1} 组与第 ${j + 1} 组 CP 重复了！`)
         return
       }
     }

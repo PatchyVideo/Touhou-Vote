@@ -252,7 +252,9 @@
     </div>
   </div>
   <VoteMessageBox v-model:open="resetTabMessageBoxOpen" title="提示" close-button>
-    <div class="p-2">需要先完成<strong>必填问卷</strong>才能开始投票哦！</div>
+    <div class="p-2">
+      需要先完成并提交<strong>全部必填问卷</strong>和<strong>至少一份选填问卷</strong>才能开始投票哦！
+    </div>
   </VoteMessageBox>
 </template>
 
@@ -323,7 +325,7 @@ const TabList = [
     buttonText: () =>
       IsQuestionnaireAllDone.value
         ? voteCharacterComplete.value && voteMusicComplete.value && voteCoupleComplete.value
-          ? '修改结果'
+          ? '修改投票'
           : '开始投票'
         : '请先填写问卷哦',
     buttonDisabled: () => !IsQuestionnaireAllDone.value,

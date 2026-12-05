@@ -2,7 +2,7 @@
   <transition name="selectBox">
     <div
       v-if="open"
-      class="baseBoxRoundedShadow fixed top-1/10 left-0 right-0 h-4/5 flex flex-col p-3 z-51 space-y-2 w-[calc(100%-1rem)] mx-auto md:w-1/2 3xl:w-1/4 text-sm md:text-base xl:text-xl 2xl:text-2xl"
+      class="baseBoxRoundedShadow fixed top-1/10 left-0 right-0 h-4/5 flex flex-col p-3 z-51 space-y-2 w-[calc(100%-1rem)] mx-auto max-w-[1440px] md:w-[92vw] md:top-[6vh] md:h-[88vh] text-sm md:text-base xl:text-lg"
     >
       <div class="flex justify-between border-b">
         <div>请选择曲目</div>
@@ -16,23 +16,37 @@
         </button>
       </div>
 
-      <div v-if="!musicHonmeiIsSelected" class="flex justify-between items-center">
-        <div class="w-1/2">
+      <div v-if="!musicHonmeiIsSelected" class="flex justify-between items-center lg:justify-end lg:gap-3">
+        <div class="w-1/2 lg:mr-auto">
           <CandidateSearchInput type="music" />
         </div>
-        <VoteSelect v-model:selected="order" :item-list="orderOptions" />
-        <div class="cursor-pointer shadow p-1" @click="advancedFilterOpen = true">筛选</div>
+        <VoteSelect v-model:selected="order" :item-list="orderOptions" compact />
+        <button
+          type="button"
+          class="selector-toolbar-control flex gap-1 px-2 md:px-3 transition-none"
+          :aria-expanded="advancedFilterOpen"
+          @click="advancedFilterOpen = !advancedFilterOpen"
+        >
+          <icon-uil-filter />
+          {{ filtersActive ? '已筛选' : '筛选条件' }}
+        </button>
       </div>
 
       <div v-if="!musicHonmeiIsSelected"><small>可通过名称、所属作品来搜索，支持部分匹配和拼音匹配。</small></div>
 
-      <div class="innerBox flex-grow min-h-0 overflow-y-auto p-2 pr-0 flex flex-col space-y-3">
-        <div v-if="!musicHonmeiIsSelected && musicSearchLoading" role="status">正在搜索…</div>
-        <div v-else-if="!musicHonmeiIsSelected && musicSearchError" role="alert">{{ musicSearchError }}</div>
+      <AdvancedFilter v-if="!musicHonmeiIsSelected" v-model:open="advancedFilterOpen" />
+
+      <div
+        class="innerBox flex-grow min-h-0 overflow-y-auto p-2 grid grid-cols-1 gap-3 content-start lg:grid-cols-2 2xl:grid-cols-3"
+      >
+        <div v-if="!musicHonmeiIsSelected && musicSearchLoading" class="col-span-full" role="status">正在搜索…</div>
+        <div v-else-if="!musicHonmeiIsSelected && musicSearchError" class="col-span-full" role="alert">
+          {{ musicSearchError }}
+        </div>
         <!-- eslint-disable vue/no-v-html -->
         <div
           v-if="!musicList.length && (musicHonmeiIsSelected || (!musicSearchLoading && !musicSearchError))"
-          class="text-center py-10"
+          class="col-span-full text-center py-10"
           v-html="
             musicHonmeiIsSelected
               ? '只能从喜欢的曲目中选择自己的本命哦<br />请回到上一个界面，点击<strong> + </strong>按钮<br />选择一位自己喜欢的曲目吧！'
@@ -48,10 +62,8 @@
           </div>
           <div class="flex-1 min-w-0 p-1 flex flex-wrap content-between md:p-2">
             <div class="w-full">
-              <div class="truncate opacity-60 text-xs md:text-base xl:text-lg 2xl:text-xl">{{ item.album }}</div>
-              <div
-                class="font-semibold truncate md:line-clamp-2 md:whitespace-pre-wrap md:text-lg xl:text-xl 2xl:text-2xl"
-              >
+              <div class="truncate opacity-60 text-xs md:text-base">{{ item.album }}</div>
+              <div class="font-semibold truncate md:line-clamp-2 md:whitespace-pre-wrap md:text-lg xl:text-xl">
                 {{ item.name }}
               </div>
               <div v-if="item.include.length && !musicHonmeiIsSelected" class="text-xs md:text-sm opacity-60">
@@ -88,17 +100,22 @@
         v-if="!musicHonmeiIsSelected"
         class="flex-shrink-0 flex items-center justify-between gap-3 pt-2 border-t border-accent-color-300"
       >
-        <span class="text-sm" aria-live="polite">
-          已选 <strong class="text-accent-color-600">{{ selectedCount }}/{{ MUSICVOTENUM }}</strong> · 剩余
-          {{ MUSICVOTENUM - selectedCount }} 票
-        </span>
+        <div class="flex flex-1 min-w-0 items-center gap-3">
+          <span class="text-sm whitespace-nowrap" aria-live="polite">
+            已选 <strong class="text-accent-color-600">{{ selectedCount }}/{{ MUSICVOTENUM }}</strong>
+          </span>
+          <div aria-hidden="true" class="h-1.5 flex-1 max-w-24 rounded-full bg-accent-color-200 overflow-hidden">
+            <div
+              class="h-full rounded-full bg-accent-color-600"
+              :style="{ width: (selectedCount / MUSICVOTENUM) * 100 + '%' }"
+            />
+          </div>
+        </div>
         <button type="button" class="px-4 py-2 text-sm" @click="close()">完成选择</button>
       </div>
     </div>
   </transition>
   <Mask v-model:open="open" />
-
-  <AdvancedFilter v-model:open="advancedFilterOpen" />
 </template>
 
 <script lang="ts" setup>
@@ -106,6 +123,7 @@ import type { PropType } from 'vue'
 import { computed, ref, watch, watchEffect } from 'vue'
 import { useVModels } from '@vueuse/core'
 import AdvancedFilter from './AdvancedFilter.vue'
+import { albumSelected, filterForKind, kinds } from '@/vote-music/lib/albumList'
 import { screenSizes } from '@/tailwindcss'
 import { Music } from '@/vote-music/lib/music'
 import {
@@ -148,6 +166,7 @@ const emit = defineEmits<{
 }>()
 const { open, musicSelected } = useVModels(props, emit)
 function close(): void {
+  advancedFilterOpen.value = false
   audio.value.pause()
   open.value = false
 }
@@ -158,6 +177,7 @@ watchEffect(() => {
 
 const loading = ref(false)
 const advancedFilterOpen = ref(false)
+const filtersActive = computed(() => filterForKind.value.length !== kinds.value.length || !!albumSelected.value.name)
 
 const selectedCount = computed(() => musicsVoted.value.length)
 

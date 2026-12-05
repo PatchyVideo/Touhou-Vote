@@ -2,7 +2,7 @@
   <transition name="selectBox">
     <div
       v-if="open"
-      class="baseBoxRoundedShadow fixed top-1/10 left-0 right-0 h-4/5 flex flex-col p-3 z-51 space-y-2 w-[calc(100%-1rem)] mx-auto md:w-1/2 3xl:w-1/4 text-sm md:text-base xl:text-xl 2xl:text-2xl"
+      class="baseBoxRoundedShadow fixed top-1/10 left-0 right-0 h-4/5 flex flex-col p-3 z-51 space-y-2 w-[calc(100%-1rem)] mx-auto max-w-[1440px] md:w-[92vw] md:top-[6vh] md:h-[88vh] text-sm md:text-base xl:text-lg"
     >
       <div class="flex justify-between border-b">
         <div>请选择角色</div>
@@ -16,21 +16,35 @@
         </button>
       </div>
 
-      <div v-if="!characterHonmeiIsSelected" class="flex justify-between items-center">
-        <div class="w-1/2">
+      <div v-if="!characterHonmeiIsSelected" class="flex justify-between items-center lg:justify-end lg:gap-3">
+        <div class="w-1/2 lg:mr-auto">
           <CandidateSearchInput type="character" />
         </div>
-        <VoteSelect v-model:selected="order" :item-list="orderOptions" />
-        <div class="cursor-pointer shadow p-1" @click="advancedFilterOpen = true">筛选</div>
+        <VoteSelect v-model:selected="order" :item-list="orderOptions" compact />
+        <button
+          type="button"
+          class="selector-toolbar-control flex gap-1 px-2 md:px-3 transition-none"
+          :aria-expanded="advancedFilterOpen"
+          @click="advancedFilterOpen = !advancedFilterOpen"
+        >
+          <icon-uil-filter />
+          {{ filtersActive ? '已筛选' : '筛选条件' }}
+        </button>
       </div>
 
       <div v-if="!characterHonmeiIsSelected">
         <small>可通过名称、外号、所属作品来搜索，支持部分匹配和拼音匹配</small>
       </div>
 
-      <div class="innerBox flex-grow min-h-0 overflow-y-auto p-2 pr-0 flex flex-col space-y-3">
-        <div v-if="!characterHonmeiIsSelected && characterSearchLoading" role="status">正在搜索…</div>
-        <div v-else-if="!characterHonmeiIsSelected && characterSearchError" role="alert">
+      <AdvancedFilter v-if="!characterHonmeiIsSelected" v-model:open="advancedFilterOpen" />
+
+      <div
+        class="innerBox flex-grow min-h-0 overflow-y-auto p-2 grid grid-cols-1 gap-3 content-start lg:grid-cols-2 2xl:grid-cols-3"
+      >
+        <div v-if="!characterHonmeiIsSelected && characterSearchLoading" class="col-span-full" role="status">
+          正在搜索…
+        </div>
+        <div v-else-if="!characterHonmeiIsSelected && characterSearchError" class="col-span-full" role="alert">
           {{ characterSearchError }}
         </div>
         <!-- eslint-disable vue/no-v-html -->
@@ -38,7 +52,7 @@
           v-if="
             !characterList.length && (characterHonmeiIsSelected || (!characterSearchLoading && !characterSearchError))
           "
-          class="text-center py-10"
+          class="col-span-full text-center py-10"
           v-html="
             characterHonmeiIsSelected
               ? '只能从喜欢的角色中选择自己的本命哦<br />请回到上一个界面，点击<strong> + </strong>按钮<br />选择一位自己喜欢的角色吧！'
@@ -55,7 +69,7 @@
           <div class="flex-1 min-w-0 p-1 flex flex-col content-between md:p-2">
             <div class="flex-1">
               <div class="truncate opacity-60" :style="'color:' + item.color">{{ item.title }}</div>
-              <div class="font-semibold truncate text-lg md:text-xl xl:text-2xl 2xl:text-3xl">
+              <div class="font-semibold truncate text-lg md:text-xl lg:line-clamp-2 lg:whitespace-normal">
                 {{ item.name }}
               </div>
             </div>
@@ -69,16 +83,22 @@
         v-if="!characterHonmeiIsSelected"
         class="flex-shrink-0 flex items-center justify-between gap-3 pt-2 border-t border-accent-color-300"
       >
-        <span class="text-sm" aria-live="polite">
-          已选 <strong class="text-accent-color-600">{{ selectedCount }}/{{ CHARACTERVOTENUM }}</strong> · 剩余
-          {{ CHARACTERVOTENUM - selectedCount }} 票
-        </span>
+        <div class="flex flex-1 min-w-0 items-center gap-3">
+          <span class="text-sm whitespace-nowrap" aria-live="polite">
+            已选 <strong class="text-accent-color-600">{{ selectedCount }}/{{ CHARACTERVOTENUM }}</strong>
+          </span>
+          <div aria-hidden="true" class="h-1.5 flex-1 max-w-24 rounded-full bg-accent-color-200 overflow-hidden">
+            <div
+              class="h-full rounded-full bg-accent-color-600"
+              :style="{ width: (selectedCount / CHARACTERVOTENUM) * 100 + '%' }"
+            />
+          </div>
+        </div>
         <button type="button" class="px-4 py-2 text-sm" @click="close()">完成选择</button>
       </div>
     </div>
   </transition>
   <Mask v-model:open="open" />
-  <AdvancedFilter v-model:open="advancedFilterOpen" />
 </template>
 
 <script lang="ts" setup>
@@ -86,6 +106,7 @@ import type { PropType } from 'vue'
 import { computed, ref, watchEffect } from 'vue'
 import { useVModels } from '@vueuse/core'
 import AdvancedFilter from './AdvancedFilter.vue'
+import { filterForKind, kinds, workSelected } from '@/vote-character/lib/workList'
 import { Character } from '@/vote-character/lib/character'
 import characterImages from '@/vote-character/assets/defaultCharacterImage.png?url'
 import {
@@ -127,6 +148,7 @@ const emit = defineEmits<{
 }>()
 const { open, characterSelected } = useVModels(props, emit)
 function close(): void {
+  advancedFilterOpen.value = false
   keyword.value = ''
   open.value = false
 }
@@ -137,6 +159,7 @@ watchEffect(() => {
 
 const loading = ref(false)
 const advancedFilterOpen = ref(false)
+const filtersActive = computed(() => filterForKind.value.length !== kinds.value.length || !!workSelected.value.name)
 
 const selectedCount = computed(() => charactersVoted.value.length)
 
