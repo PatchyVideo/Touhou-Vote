@@ -14,10 +14,9 @@
     "@vue/apollo-composable": "4.0.0-beta.4",
     "@vue/apollo-util": "4.0.0-beta.4",
     "@vueuse/core": "^10.0.2",
-    "d3": "^7.8.4",
-    "date-fns": "^2.29.3",
     "echarts": "^5.4.2",
     "graphql": "^16.8.1",
+    "lz-string": "^1.5.0",
     "nprogress": "1.0.0-1",
     "vue": "^3.2.47",
     "vue-router": "^4.1.6"
@@ -25,22 +24,15 @@
   "devDependencies": {
     "@graphql-codegen/cli": "^3.3.0",
     "@graphql-codegen/typescript": "^3.0.3",
-    "@iconify-json/carbon": "^1.1.16",
     "@iconify-json/uil": "^1.2.3",
-    "@types/d3": "^7.4.0",
-    "@types/echarts": "^4.9.17",
-    "@types/lz-string": "^1.5.0",
     "@types/nprogress": "^0.2.0",
     "@unocss/reset": "^0.51.5",
     "@vitejs/plugin-vue": "^4.1.0",
-    "@vue/compiler-sfc": "^3.2.47",
-    "lz-string": "^1.5.0",
     "ts-poet": "^6.4.1",
     "unocss": "^0.57.7",
     "unplugin-auto-import": "^0.15.3",
     "unplugin-vue-components": "^0.24.1",
     "vite": "^4.5.3",
-    "vite-plugin-pages": "^0.33.3",
     "vite-plugin-vue-layouts": "^0.8.0"
   }
 }

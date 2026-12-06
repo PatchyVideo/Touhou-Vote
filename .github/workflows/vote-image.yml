@@ -108,7 +108,6 @@ jobs:
             -t "$VERSION_TAG" \
             -t "$TEST_TAG" \
             -f Dockerfile.vote.template \
-            --build-arg BACKEND_URL="http://${{ secrets.TEST_SERVER_HOST }}:18000" \
             .
           docker push "$VERSION_TAG"
           docker push "$TEST_TAG"

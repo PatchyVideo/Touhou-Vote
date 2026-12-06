@@ -126,8 +126,6 @@ dist
 # Vite plugin auto-generated type declarations
 packages/result/auto-imports.d.ts
 packages/result/components.d.ts
-packages/navigator/auto-imports.d.ts
-packages/navigator/components.d.ts
 
 # custom
 __generated__

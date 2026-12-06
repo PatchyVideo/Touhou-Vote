@@ -7,8 +7,6 @@ import windicss from 'vite-plugin-windicss'
 import components from 'unplugin-vue-components/vite'
 import icons from 'unplugin-icons/vite'
 import iconsResolver from 'unplugin-icons/resolver'
-import { visualizer } from 'rollup-plugin-visualizer'
-import yaml from '@rollup/plugin-yaml'
 
 /**
  * Vite Configuration File
@@ -31,7 +29,7 @@ for (const dir of list) {
  */
 const BACKEND = process.env.VITE_DEV_BACKEND ?? 'http://154.37.215.62:18000'
 
-export default defineConfig(({ command }) => {
+export default defineConfig(() => {
   return {
     optimizeDeps: {
       exclude: ['@touhou-vote/shared'],
@@ -39,11 +37,9 @@ export default defineConfig(({ command }) => {
     resolve: {
       alias: {
         '@/': `${resolve(__dirname, './src/')}/`,
-        '@@/': `${resolve(__dirname, './')}/`,
       },
     },
     plugins: [
-      yaml(),
       vue(),
       windicss(),
       components({
@@ -56,15 +52,7 @@ export default defineConfig(({ command }) => {
         dts: resolve(__dirname, './src/dts/__generated__/viteComponents.d.ts'),
       }),
       icons(),
-      // 仅在构建时启用分析
-      command === 'build'
-        ? visualizer({
-            filename: 'dist/stats.html',
-            gzipSize: true,
-            brotliSize: true,
-          })
-        : undefined,
-    ].filter(Boolean),
+    ],
 
     server: {
       port: 5175,
