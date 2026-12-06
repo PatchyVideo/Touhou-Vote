@@ -242,7 +242,7 @@ newChar.name = '测试角色'
 newChar.honmei = true
 newChar.reason = '测试理由'
 characters.value[0] = newChar
-localStorage.setItem('characters', JSON.stringify(characters.value))
+localStorage.setItem(draftKeys.role, JSON.stringify(characters.value))
 
 // 刷新页面
 location.reload()
@@ -260,7 +260,7 @@ testHelper.clearTestUserData()
 
 ```javascript
 // 只清理角色投票
-localStorage.removeItem('characters')
+localStorage.removeItem(draftKeys.role)
 location.reload()
 
 // 只清理用户登录

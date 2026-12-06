@@ -1,3 +1,4 @@
+import { draftKeys } from '@/common/lib/voteDraft'
 import { computed, ref } from 'vue'
 import type { VoterFe as Voter } from '@/graphql/__generated__/graphql'
 import {
@@ -159,8 +160,11 @@ export function deleteUserData(): void {
   localStorage.removeItem('sessionToken')
   localStorage.removeItem('questionnaireDataLocal')
   clearQuestionnaireV2LocalData()
+  localStorage.removeItem(draftKeys.role)
   localStorage.removeItem('characters')
+  localStorage.removeItem(draftKeys.music)
   localStorage.removeItem('musics')
+  localStorage.removeItem(draftKeys.cp)
   localStorage.removeItem('couples')
   localStorage.removeItem('doujins')
   localStorage.removeItem('confirmedDoujinNotice')
