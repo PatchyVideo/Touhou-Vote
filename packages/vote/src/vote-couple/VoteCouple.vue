@@ -134,7 +134,7 @@ import { recordSubmittedVote } from '@/common/lib/voteSubmissionStatus'
 import { resetCoupleDraftMemory } from './lib/voteData'
 import { computed, ref, watch, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
-import { handleQuestionnaireGateError } from '@/common/lib/voteGateError'
+import { ensureVoteQuestionnaire, handleQuestionnaireGateError } from '@/common/lib/voteGateError'
 import { CPVOTENUM, couples, updateVotecouple } from '@/vote-couple/lib/voteData'
 import { couplesValid } from '@/vote-couple/lib/coupleList'
 import NavVote from '@/common/components/NavVote.vue'
@@ -283,6 +283,7 @@ function computeCharactersValid(characterList: Character[]): Character[] {
 }
 
 function checkVote(): void {
+  if (!couplesValid.value.length) return
   for (let i = 0; i < couplesValid.value.length; i++)
     if (computeCharactersValid(couplesValid.value[i].characters).length < 2) {
       popMessageText(`第 ${i + 1} 组 CP 至少需要 2 名 角色！`)
@@ -331,7 +332,7 @@ function checkVote(): void {
         return
       }
     }
-  confirmBoxOpen.value = true
+  if (ensureVoteQuestionnaire(router)) confirmBoxOpen.value = true
 }
 
 const CPSubmit = computed<schema.CpSubmit[]>(() =>
@@ -352,6 +353,10 @@ const router = useRouter()
 const { submitting, run: runVoteSubmit } = useSingleFlightSubmit()
 async function vote(): Promise<void> {
   await runVoteSubmit(async () => {
+    if (!ensureVoteQuestionnaire(router)) {
+      confirmBoxOpen.value = false
+      return
+    }
     const token = voteToken.value
     const submittedRows = CPSubmit.value.map((row) => ({ ...row }))
     const result = await mutate({
@@ -383,7 +388,10 @@ const { mutate, loading, onError } = useMutation<Mutation>(
   `
 )
 onError((error) => {
-  if (handleQuestionnaireGateError(error, router)) return
+  if (handleQuestionnaireGateError(error, router)) {
+    confirmBoxOpen.value = false
+    return
+  }
   console.log(error.graphQLErrors?.[0]?.extensions)
   if (error.graphQLErrors?.[0]?.extensions?.error_kind === 'REQUEST_TOO_FREQUENT') popMessageText('请求过于频繁！')
   else if (error.networkError) popMessageText('投票失败，请检查网络连接后重试。')

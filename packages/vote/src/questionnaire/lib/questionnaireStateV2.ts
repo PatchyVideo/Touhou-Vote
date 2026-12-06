@@ -230,9 +230,6 @@ export const overallQuestionnaireSubmissionState = computed(() =>
   )
 )
 
-// 是否第一次完成全部问卷(用于提交成功弹窗的引导文案)
-export const firstCompleteQuestionnaireAll = ref(true)
-
 // 问卷名称列表(供切换抽屉/首页使用)
 export const questionnaireKeyToNameV2 = computed<
   { questionnaireId: number; key: string; name: string; category: string }[]

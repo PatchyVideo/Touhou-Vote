@@ -108,7 +108,7 @@
 
   <VoteMessageBox v-model:open="submitCompleteMessageBoxOpen" title="提交成功！">
     <div class="p-2 space-y-2">
-      <div v-if="isQuestionnaireSavedAllDoneV2 && firstCompleteQuestionnaireAll">
+      <div v-if="isQuestionnaireSavedAllDoneV2">
         <div>感谢您完成了调查问卷的填写！您可以进行投票了！</div>
         <div>您是希望进行投票，还是继续填写/修改其他问卷呢？</div>
         <div>可以通过页面顶部的下拉菜单快速切换问卷或问题。</div>
@@ -119,11 +119,8 @@
         <div>提示：可以通过页面顶部的下拉菜单快速切换问卷或问题。</div>
       </div>
       <div class="flex justify-between space-x-2">
-        <button
-          class="w-1/2 py-1 text-sm md:text-base"
-          @click="backHome(isQuestionnaireSavedAllDoneV2 && firstCompleteQuestionnaireAll)"
-        >
-          {{ isQuestionnaireSavedAllDoneV2 && firstCompleteQuestionnaireAll ? '去投票！' : '休息一下，返回主页面' }}
+        <button class="w-1/2 py-1 text-sm md:text-base" @click="backHome(isQuestionnaireSavedAllDoneV2)">
+          {{ isQuestionnaireSavedAllDoneV2 ? '去投票！' : '休息一下，返回主页面' }}
         </button>
         <button class="w-1/2 py-1 text-sm md:text-base" @click="continueEdit()">我还想继续填写/修改问卷！</button>
       </div>
@@ -136,7 +133,6 @@ import { computed, ref, watch } from 'vue'
 import CompleteTag from '@/home/components/CompleteTag.vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  firstCompleteQuestionnaireAll,
   getRuntime,
   isQuestionnaireSavedAllDoneV2,
   loadQuestionnaireStructure,
@@ -273,11 +269,9 @@ onError((error) => {
 })
 
 function backHome(gotoVote: boolean): void {
-  firstCompleteQuestionnaireAll.value = false
-  router.push(gotoVote ? '/?openList=vote&open=1' : '/')
+  router.push(gotoVote ? { path: '/', query: { tab: 1, openList: 'vote', open: 1 } } : '/')
 }
 function continueEdit(): void {
-  firstCompleteQuestionnaireAll.value = false
   submitCompleteMessageBoxOpen.value = false
   drawerOpen()
 }

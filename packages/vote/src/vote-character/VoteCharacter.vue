@@ -106,7 +106,7 @@
       <button
         class="w-full md:w-48 md:mx-auto py-2 flex items-center space-x-1 justify-center"
         :class="{ buttonDisabled: !charactersVotedNumber }"
-        @click="charactersVotedNumber ? (confirmBoxOpen = true) : ''"
+        @click="checkVote()"
       >
         {{ charactersVotedNumber ? '提交!' : '请投票' }}
       </button>
@@ -154,7 +154,7 @@ import { recordSubmittedVote } from '@/common/lib/voteSubmissionStatus'
 import { resetCharacterDraftMemory } from './lib/voteData'
 import { computed, ref, watch, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
-import { handleQuestionnaireGateError } from '@/common/lib/voteGateError'
+import { ensureVoteQuestionnaire, handleQuestionnaireGateError } from '@/common/lib/voteGateError'
 import NavVote from '@/common/components/NavVote.vue'
 import CharacterSelect from './components/CharacterSelect.vue'
 import CharacterHonmeiCard from './components/CharacterHonmeiCard.vue'
@@ -266,6 +266,10 @@ const characterHonmeiIsSelected = ref(false)
 
 const confirmBoxOpen = ref(false)
 
+function checkVote(): void {
+  if (charactersVotedNumber.value && ensureVoteQuestionnaire(router)) confirmBoxOpen.value = true
+}
+
 const CharacterSubmit = computed<schema.CharacterSubmit[]>(() =>
   characters.value
     .filter((item) => item.id != character0.id)
@@ -280,6 +284,10 @@ const CharacterSubmit = computed<schema.CharacterSubmit[]>(() =>
 const { submitting, run: runVoteSubmit } = useSingleFlightSubmit()
 async function vote(): Promise<void> {
   await runVoteSubmit(async () => {
+    if (!ensureVoteQuestionnaire(router)) {
+      confirmBoxOpen.value = false
+      return
+    }
     const token = voteToken.value
     const submittedRows = CharacterSubmit.value.map((row) => ({ ...row }))
     const result = await mutate({
@@ -311,7 +319,10 @@ const { mutate, loading, onError } = useMutation<Mutation>(
   `
 )
 onError((error) => {
-  if (handleQuestionnaireGateError(error, router)) return
+  if (handleQuestionnaireGateError(error, router)) {
+    confirmBoxOpen.value = false
+    return
+  }
   console.log(error.graphQLErrors?.[0]?.extensions?.error_kind)
   if (error.graphQLErrors?.[0]?.extensions?.error_kind === 'REQUEST_TOO_FREQUENT') popMessageText('请求过于频繁！')
   else if (error.networkError) popMessageText('投票失败，请检查网络连接后重试。')

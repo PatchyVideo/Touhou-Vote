@@ -71,17 +71,14 @@ const router = createRouter({
     {
       path: '/vote/character',
       component: () => import('@/vote-character/VoteCharacter.vue'),
-      meta: { requireQuestionnaire: true },
     },
     {
       path: '/vote/music',
       component: () => import('@/vote-music/VoteMusic.vue'),
-      meta: { requireQuestionnaire: true },
     },
     {
       path: '/vote/couple',
       component: () => import('@/vote-couple/VoteCouple.vue'),
-      meta: { requireQuestionnaire: true },
     },
     {
       path: '/doujin',
