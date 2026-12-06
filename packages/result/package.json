@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@apollo/client": "^3.7.12",
-    "@touhou-vote/result-codegen": "workspace:*",
     "@touhou-vote/shared": "workspace:*",
     "@vue/apollo-composable": "4.0.0-beta.4",
     "@vue/apollo-util": "4.0.0-beta.4",

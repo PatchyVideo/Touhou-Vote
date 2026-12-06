@@ -10,7 +10,7 @@ import unocss from 'unocss/vite'
 export default defineConfig({
   optimizeDeps: {
     include: ['@apollo/client/core', '@apollo/client/utilities'],
-    exclude: ['@apollo/client', '@touhou-vote/result-codegen', '@touhou-vote/shared'],
+    exclude: ['@apollo/client', '@touhou-vote/shared'],
   },
   resolve: {
     alias: {
