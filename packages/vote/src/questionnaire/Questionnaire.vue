@@ -40,6 +40,9 @@
       </div>
 
       <div class="w-full flex flex-col space-y-3 p-1 md:w-1/2 2xl:w-5/12 md:m-auto">
+        <div class="flex justify-end">
+          <QuestionnairePrivacyNotice />
+        </div>
         <div v-if="currentQuestion" class="baseBoxRoundedShadow p-1 w-full">
           <div class="space-y-5 p-2">
             <div>
@@ -108,16 +111,10 @@
 
   <VoteMessageBox v-model:open="submitCompleteMessageBoxOpen" title="提交成功！">
     <div class="p-2 space-y-2">
-      <div v-if="isQuestionnaireSavedAllDoneV2">
-        <div>感谢您完成了调查问卷的填写！您可以进行投票了！</div>
-        <div>您是希望进行投票，还是继续填写/修改其他问卷呢？</div>
-        <div>可以通过页面顶部的下拉菜单快速切换问卷或问题。</div>
-      </div>
-      <div v-else>
-        <div>已保存本次问卷回答。开始投票前，请完成必填问卷，并至少完成一份选填问卷。</div>
-        <div>您是希望休息一下，还是继续填写/修改其他问卷呢？</div>
-        <div>提示：可以通过页面顶部的下拉菜单快速切换问卷或问题。</div>
-      </div>
+      <div>感谢您完成「{{ questionnaireName }}」的填写！本次回答已保存。</div>
+      <div v-if="isQuestionnaireSavedAllDoneV2">已满足投票要求，可以前往投票区，也可以继续填写其他问卷。</div>
+      <div v-else>正式提交投票前，请完成并提交必填问卷，以及至少一份选填问卷。</div>
+      <div>可通过题目选择器继续填写或修改其他问卷。</div>
       <div class="flex justify-between space-x-2">
         <button class="w-1/2 py-1 text-sm md:text-base" @click="backHome(isQuestionnaireSavedAllDoneV2)">
           {{ isQuestionnaireSavedAllDoneV2 ? '去投票！' : '休息一下，返回主页面' }}
@@ -147,6 +144,7 @@ import {
 } from '@/questionnaire/lib/questionnaireStateV2'
 import VoteCheckBox from '@/common/components/VoteCheckBox.vue'
 import QuestionnaireChange from '@/questionnaire/components/QuestionnaireChange.vue'
+import QuestionnairePrivacyNotice from '@/questionnaire/components/QuestionnairePrivacyNotice.vue'
 import VoteMessageBox from '@/common/components/VoteMessageBox.vue'
 import BackToHome from '@/common/components/BackToHome.vue'
 import { setSiteTitle } from '@/common/lib/setSiteTitle'
