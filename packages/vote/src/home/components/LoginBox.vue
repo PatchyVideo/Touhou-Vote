@@ -90,32 +90,6 @@
               </button>
             </div>
             <div class="h-1 w-full"></div>
-            <!-- The third party login -->
-            <!-- <div class="flex justify-between items-center space-y-1 border-t-2 p-2">
-              <div class="text-gray-600 text-sm">其他方式登录:</div>
-              <div class="flex flex-row-reverse">
-                <div class="rounded-full shadow p-0.5 mx-2 border-3 border-accent-color-300">
-                  <img
-                    class="w-5 h-6 cursor-pointer mx-0.5"
-                    src="@/common/assets/logoPatchyVideo.png"
-                    title="通过 PatchyVideo 登录"
-                  />
-                </div>
-                <div class="rounded-full shadow p-0.5 mx-2 border-3 border-accent-color-300">
-                  <img class="w-6 h-6 cursor-pointer" src="https://static.thwiki.cc/favicon.png" title="通过 THBWiki 登录" />
-                </div>
-                <div
-                  class="rounded-full shadow p-0.5 mx-2 border-3 border-accent-color-300"
-                  @click="loading || (useOldSystemLogin = true)"
-                >
-                  <img
-                    class="w-6 h-6 cursor-pointer"
-                    src="@/common/assets/logoOldSystem.ico"
-                    title="使用旧版账号密码登录"
-                  />
-                </div>
-              </div>
-            </div> -->
             <div
               class="text-sm text-right cursor-pointer transition transition-colors hover:text-accent-color-600"
               @click="loading || (useOldSystemLogin = true)"

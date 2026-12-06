@@ -22,22 +22,21 @@ const MUSIC_URL = voteObjectsUrl(`${API_PREFIX}/vote-objects`, 'music', voteYear
 // ── 响应式状态 ───────────────────────────────────────────────────────────
 export const characterGroupsRaw = ref<VoteObjectGroup<VoteObjectItem>[]>([])
 export const musicGroupsRaw = ref<VoteObjectGroup<VoteObjectItem>[]>([])
-export const filterMeta = ref<VoteObjectFilterMeta>({ kinds: [], works: [] })
+const filterMeta = ref<VoteObjectFilterMeta>({ kinds: [], works: [] })
 // 记录成功加载，而非以列表长度判断：空列表也是有效响应。
 export const characterVoteObjectsLoaded = ref(false)
 export const musicVoteObjectsLoaded = ref(false)
-export const characterVoteObjectsLoading = ref(false)
-export const musicVoteObjectsLoading = ref(false)
+const characterVoteObjectsLoading = ref(false)
+const musicVoteObjectsLoading = ref(false)
 export const characterVoteObjectsError = ref<string | null>(null)
 export const musicVoteObjectsError = ref<string | null>(null)
-export const voteObjectsLoading = computed(() => characterVoteObjectsLoading.value || musicVoteObjectsLoading.value)
 export const voteObjectsError = computed(() => characterVoteObjectsError.value ?? musicVoteObjectsError.value)
 
 export const characterFilterMeta = ref<VoteObjectFilterMeta>({ kinds: [], works: [] })
 export const musicFilterMeta = ref<VoteObjectFilterMeta>({ kinds: [], works: [] })
 
 // ── 工具 ──────────────────────────────────────────────────────────────────
-export function getWorkName(wid: number): string {
+function getWorkName(wid: number): string {
   return filterMeta.value.works.find((w) => w.workId === wid)?.name ?? ''
 }
 
@@ -98,25 +97,9 @@ export const musicListFromBackend = computed<Music[]>(() =>
   musicGroupsRaw.value.flatMap((g) => g.items.map(enrichMusic))
 )
 
-// ── 分组名列表(供筛选下拉)───────────────────────────────────────────────
-export const characterGroupNames = computed<string[]>(() => characterGroupsRaw.value.map((g) => g.group))
-export const musicGroupNames = computed<string[]>(() => musicGroupsRaw.value.map((g) => g.group))
-
 // ── 加载 ──────────────────────────────────────────────────────────────────
-let resolveReady: (() => void) | null = null
-export const voteObjectsReady: Promise<void> = new Promise((r) => {
-  resolveReady = r
-})
-let readyResolved = false
 let characterRefresh: Promise<void> | null = null
 let musicRefresh: Promise<void> | null = null
-
-function markReady(): void {
-  if (!readyResolved) {
-    readyResolved = true
-    resolveReady?.()
-  }
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -261,10 +244,8 @@ export function loadMusicVoteObjects(force = false): Promise<void> {
 }
 
 /** 需要两类的场景(导出海报等)。 */
-export function loadVoteObjects(force = false): Promise<void> {
-  return Promise.all([loadCharacterVoteObjects(force), loadMusicVoteObjects(force)]).then(() => {
-    markReady()
-  })
+export async function loadVoteObjects(force = false): Promise<void> {
+  await Promise.all([loadCharacterVoteObjects(force), loadMusicVoteObjects(force)])
 }
 
 function dedupeKinds(kinds: { type: string; label: string }[]): { type: string; label: string }[] {
@@ -278,25 +259,3 @@ function dedupeWorks(
   const seen = new Set<number>()
   return works.filter((w) => (seen.has(w.workId) ? false : (seen.add(w.workId), true)))
 }
-
-/** 仅清理当前年度的遗留存储键，不影响内存资料或投票草稿。 */
-export function clearVoteObjectsCache(): void {
-  try {
-    for (const key of [
-      `voteObjectsCharacters:${voteYear}:v2`,
-      `voteObjectsMusic:${voteYear}:v2`,
-      `voteObjectsCharacters:${voteYear}`,
-      `voteObjectsMusic:${voteYear}`,
-      `voteObjectsFilterMeta:${voteYear}`,
-      `voteObjectsCharacterFilterMeta:${voteYear}`,
-      `voteObjectsMusicFilterMeta:${voteYear}`,
-    ]) {
-      sessionStorage.removeItem(key)
-    }
-  } catch (err) {
-    // 浏览器禁用存储时仍可使用内存资料和网络加载。
-    console.warn('[voteObjects] 遗留会话缓存清理失败:', err)
-  }
-}
-
-clearVoteObjectsCache()

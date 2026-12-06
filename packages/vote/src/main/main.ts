@@ -11,12 +11,10 @@ import { voteNotStart } from '@/start-page/lib/voteStart'
 import { voteEnded } from '@/end-page/lib/voteEnded'
 import 'nprogress/css/nprogress.css'
 import '@/tailwindcss'
-import '@/darkmode'
 
 // 在开发环境加载测试工具
 if (import.meta.env.DEV) {
   import('@/common/lib/testHelper')
-  import('@/common/lib/testErrorHandling')
 }
 
 function incProcess() {
@@ -86,10 +84,6 @@ const router = createRouter({
       meta: { requireQuestionnaire: true },
     },
     { path: '/vote-card', component: () => import('@/home/UserHome.vue'), props: { cardEditor: true } },
-    {
-      path: '/test',
-      component: () => import('@/common/TestPage.vue'),
-    },
   ],
 })
 let pendingNProgress: ReturnType<typeof setTimeout> | undefined

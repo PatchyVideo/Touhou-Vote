@@ -67,9 +67,3 @@ export async function fetchVoteObjects<T = VoteObjectItem>(
 export function flattenItems<T>(resp: VoteObjectsResponse<T>): T[] {
   return resp.groups.flatMap((g) => g.items)
 }
-
-export function indexByName<T extends { name: string }>(items: T[]): Map<string, T> {
-  const map = new Map<string, T>()
-  for (const item of items) map.set(item.name, item)
-  return map
-}

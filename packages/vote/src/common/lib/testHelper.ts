@@ -2,15 +2,7 @@ import { draftKeys } from '@/common/lib/voteDraft'
 /**
  * 测试环境辅助工具
  *
- * 注意：仅用于开发和测试环境，生产环境不要使用
- *
- * 使用方式：
- * 1. 在浏览器控制台中调用 setupTestUser()
- * 2. 或者直接访问 /test 页面使用测试工具
- *
- * 新增功能：
- * - 支持设置数据源模式（localStorage / GraphQL / auto）
- * - 通过 setDataSourceMode() 控制数据获取方式
+ * 在开发环境的浏览器控制台中调用 window.testHelper。
  */
 
 import {
@@ -25,7 +17,6 @@ import {
 } from '@/home/lib/user'
 import { reloadWithBootstrap } from '@/main/lib/appBootstrap'
 import type { Voter } from '@/graphql/__generated__/graphql'
-import { voteYear } from '@/common/lib/voteYear'
 import { CHARACTERVOTENUM, characters } from '@/vote-character/lib/voteData'
 import { characterList } from '@/vote-character/lib/characterList'
 import { Character } from '@/vote-character/lib/character'
@@ -35,7 +26,6 @@ import { MUSICVOTENUM, musics } from '@/vote-music/lib/voteData'
 import { Music } from '@/vote-music/lib/music'
 import { musicList } from '@/vote-music/lib/musicList'
 import { loadVoteObjects, voteObjectsError } from '@/common/lib/voteObjectsDataSource'
-import { type DataSourceMode, getDataSourceMode, setDataSourceMode } from './voteDataSource'
 
 const TEST_LOGIN_SNAPSHOT_KEY = 'thvote_test_login_snapshot'
 
@@ -390,10 +380,7 @@ export function clearTestUserData() {
   localStorage.removeItem(draftKeys.music)
   localStorage.removeItem(draftKeys.cp)
   localStorage.removeItem('doujins')
-  localStorage.removeItem('questionnaireDataLocal')
   localStorage.removeItem('questionnaireDataLocalV2')
-  sessionStorage.removeItem(`voteObjectsCharacters:${voteYear}`)
-  sessionStorage.removeItem(`voteObjectsMusic:${voteYear}`)
 
   // 重置状态
   user.value = createDefaultVoter()
@@ -584,7 +571,6 @@ export function checkTestStatus() {
   console.log('登录状态:', isLogin.value ? '✅ 已登录' : '❌ 未登录')
   console.log('Token:', voteToken.value || '(空)')
   console.log('用户名:', user.value.username || '(未设置)')
-  console.log('数据源模式:', getDataSourceMode())
 
   const savedCharacters = JSON.parse(localStorage.getItem(draftKeys.role) || '[]')
   const validCharacters = savedCharacters.filter((c: any) => c.id !== '0')
@@ -612,24 +598,6 @@ export function checkTestStatus() {
   }
 }
 
-/**
- * 设置数据源模式
- * @param mode 'local' - 使用本地存储 | 'graphql' - 使用 GraphQL | 'auto' - 自动选择
- */
-export function setTestDataSourceMode(mode: DataSourceMode) {
-  setDataSourceMode(mode)
-  console.log(`✅ 数据源模式已设置为: ${mode}`)
-}
-
-/**
- * 获取当前数据源模式
- */
-export function getTestDataSourceMode(): DataSourceMode {
-  const mode = getDataSourceMode()
-  console.log(`当前数据源模式: ${mode}`)
-  return mode
-}
-
 // 在控制台暴露全局函数（仅在开发环境）
 if (import.meta.env.DEV) {
   ;(window as any).testHelper = {
@@ -649,8 +617,6 @@ if (import.meta.env.DEV) {
     clearSavedLoginTokens,
     clearTestUserData,
     checkTestStatus,
-    setDataSourceMode: setTestDataSourceMode,
-    getDataSourceMode: getTestDataSourceMode,
   }
 
   console.log(`

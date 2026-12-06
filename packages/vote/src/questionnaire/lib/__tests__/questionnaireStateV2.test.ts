@@ -15,8 +15,8 @@ function storage() {
   }
 }
 
-test('structure ignores old session cache, retries failures and preserves answer drafts', async () => {
-  Object.assign(globalThis, { localStorage: storage(), sessionStorage: storage() })
+test('structure retries failures and preserves answer drafts', async () => {
+  Object.assign(globalThis, { localStorage: storage() })
   const tree = {
     questionnaires: [
       {
@@ -38,12 +38,12 @@ test('structure ignores old session cache, retries failures and preserves answer
       },
     ],
   }
-  sessionStorage.setItem('questionnaireStructureV2', JSON.stringify(tree))
   localStorage.setItem(
     'questionnaireDataLocalV2',
     JSON.stringify({
       1: {
         questionnaireId: 1,
+        editRevision: 'existing-draft',
         groups: [{ groupId: 10, activeQuestionId: 100, selectedOptionIds: [], input: '草稿内容' }],
       },
     })
@@ -71,7 +71,7 @@ test('structure ignores old session cache, retries failures and preserves answer
 })
 
 test('refresh restores edited questionnaires and successful submission only clears the sent versions', async () => {
-  Object.assign(globalThis, { localStorage: storage(), sessionStorage: storage() })
+  Object.assign(globalThis, { localStorage: storage() })
   state.clearQuestionnaireV2LocalData()
   const tree = {
     questionnaires: [1, 2, 3].map((id) => ({
@@ -92,13 +92,14 @@ test('refresh restores edited questionnaires and successful submission only clea
       ],
     })),
   }
-  // 模拟没有编辑版本的旧缓存，包含后端曾保存的答案和一份未提交的草稿。
+  // 模拟刷新前保存的一份未提交草稿。
   localStorage.setItem(
     'questionnaireDataLocalV2',
     JSON.stringify({
       3: {
         questionnaireId: 3,
-        groups: [{ groupId: 30, activeQuestionId: 300, selectedOptionIds: [], input: '旧缓存草稿' }],
+        editRevision: 'existing-draft',
+        groups: [{ groupId: 30, activeQuestionId: 300, selectedOptionIds: [], input: '现有草稿' }],
       },
     })
   )
@@ -128,7 +129,7 @@ test('refresh restores edited questionnaires and successful submission only clea
   try {
     await state.loadQuestionnaireStructure(true)
     await refresh()
-    assert.deepEqual(answers(), ['', '后端已保存', '旧缓存草稿'])
+    assert.deepEqual(answers(), ['', '后端已保存', '现有草稿'])
     assert.equal(state.drafts.value[2].editRevision, null)
     assert.deepEqual([1, 2, 3].map(state.questionnaireSubmissionState), ['not-started', 'submitted', 'draft'])
     assert.equal(state.questionnaireSavedCompletionV2.value.known, true)
@@ -145,7 +146,7 @@ test('refresh restores edited questionnaires and successful submission only clea
     state.setInput(1, 10, '刚填的答案')
     assert.equal(state.drafts.value[1].editRevision, firstRevision)
     await refresh()
-    assert.deepEqual(answers(), ['刚填的答案', '', '旧缓存草稿'])
+    assert.deepEqual(answers(), ['刚填的答案', '', '现有草稿'])
 
     const submission = state.preparePaperSubmission()
     assert.ok(submission)
@@ -154,7 +155,7 @@ test('refresh restores edited questionnaires and successful submission only clea
     state.markPaperSubmitted(submission)
     assert.deepEqual([1, 2, 3].map(state.questionnaireSubmissionState), ['changed', 'not-started', 'submitted'])
     await refresh()
-    assert.deepEqual(answers(), ['等待提交期间的修改', '', '旧缓存草稿'])
+    assert.deepEqual(answers(), ['等待提交期间的修改', '', '现有草稿'])
     assert.equal(typeof state.drafts.value[1].editRevision, 'string')
     assert.equal(state.drafts.value[2].editRevision, null)
     assert.equal(state.drafts.value[3].editRevision, null)

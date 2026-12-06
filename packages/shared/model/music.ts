@@ -1,8 +1,3 @@
-export interface Album {
-  name: string
-  kind: 'game' | 'book' | 'CD' | 'others' | ''
-}
-
 export class Music {
   id: string
   name: string

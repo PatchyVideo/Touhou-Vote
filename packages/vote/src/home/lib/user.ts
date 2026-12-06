@@ -158,7 +158,6 @@ export function deleteUserData(): void {
   localStorage.removeItem('user')
   localStorage.removeItem('voteToken')
   localStorage.removeItem('sessionToken')
-  localStorage.removeItem('questionnaireDataLocal')
   clearQuestionnaireV2LocalData()
   localStorage.removeItem(draftKeys.role)
   localStorage.removeItem('characters')

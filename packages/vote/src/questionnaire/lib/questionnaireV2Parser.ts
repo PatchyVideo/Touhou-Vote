@@ -338,14 +338,6 @@ export function parseQuestionnaireRuntimeV2(
   }
 }
 
-export function getRuntimeGroupByIdV2(runtime: QuestionnaireRuntimeV2, groupId: number) {
-  return runtime.groups.find((group) => group.id === groupId) ?? null
-}
-
-export function getRuntimeQuestionByIndexV2(runtime: QuestionnaireRuntimeV2, questionIndex: number) {
-  return runtime.visibleGroups[questionIndex] ?? null
-}
-
 export function setQuestionInputV2(
   definition: QuestionnaireDefinitionV2,
   draft: QuestionnaireAnswerDraftV2,
