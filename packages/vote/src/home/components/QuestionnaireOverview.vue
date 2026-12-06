@@ -12,80 +12,69 @@
             {{ !known ? '待核对' : isQuestionnaireSavedAllDoneV2 ? '已满足' : '尚未满足' }}
           </span>
         </div>
-        <div class="eligibility-criteria">
-          <div class="eligibility-criterion">
-            <span class="criterion-marker" :class="{ 'is-complete': requiredSatisfied }" aria-hidden="true">
-              {{ requiredSatisfied ? '✓' : '○' }}
-            </span>
-            <div>
-              <b>必填问卷</b>
-              <span>{{ known ? requiredSubmitted + ' / ' + required.length + ' 份已提交' : '提交状态待核对' }}</span>
-            </div>
-          </div>
-          <div class="eligibility-criterion">
-            <span class="criterion-marker" :class="{ 'is-complete': optionalSatisfied }" aria-hidden="true">
-              {{ optionalSatisfied ? '✓' : '○' }}
-            </span>
-            <div>
-              <b>选填问卷（至少一份）</b>
-              <span>{{
-                known ? optionalSubmitted + ' / ' + eligibleOptional.length + ' 份已提交' : '提交状态待核对'
-              }}</span>
-            </div>
-          </div>
+        <div v-if="known" class="eligibility-criteria">
+          <span class="criteria-label">已提交</span>
+          <span class="criterion" :class="{ 'is-complete': requiredSatisfied }">
+            必填 <b>{{ requiredSubmitted }}/{{ required.length }}</b>
+            <icon-uil-check v-if="requiredSatisfied" aria-hidden="true" />
+          </span>
+          <span class="criterion" :class="{ 'is-complete': optionalSatisfied }">
+            选填 <b>{{ optionalSubmitted }}/{{ eligibleOptional.length }}</b>
+            <icon-uil-check v-if="optionalSatisfied" aria-hidden="true" />
+          </span>
         </div>
-        <p class="eligibility-hint">{{ eligibilityHint }}</p>
+        <p v-if="eligibilityHint" class="eligibility-hint">{{ eligibilityHint }}</p>
+        <div class="ml-auto flex-shrink-0"><QuestionnairePrivacyNotice /></div>
       </section>
 
-      <section v-for="section in sections" :key="section.key" class="questionnaire-section">
-        <template v-if="section.cards.length">
+      <div class="questionnaire-sections">
+        <section
+          v-for="section in sections"
+          v-show="section.cards.length"
+          :key="section.key"
+          class="questionnaire-section"
+        >
           <div class="section-heading">
             <h2>{{ section.title }}</h2>
-            <span>{{ section.description }}</span>
+            <span v-if="section.key === 'optional'">至少提交一份</span>
           </div>
-          <div
-            class="questionnaire-grid"
-            :class="{ 'required-single': section.key === 'required' && section.cards.length === 1 }"
-          >
+          <div class="questionnaire-grid">
             <RouterLink
               v-for="card in section.cards"
               :key="card.id"
               :to="{ path: '/questionnaire', query: card.query }"
-              class="questionnaire-card"
-              :class="{ 'required-card': card.required, 'submitted-card': card.saved && card.state === 'submitted' }"
+              class="questionnaire-card rounded-xl border border-accent-color-300"
             >
               <div class="card-content">
-                <div class="card-heading">
-                  <span v-if="card.letter" class="questionnaire-letter">{{ card.letter }}</span>
-                  <span class="card-category">{{ card.required ? '必填' : '选填' }}</span>
-                  <span class="questionnaire-status" :data-status="card.statusStyle">{{ card.statusText }}</span>
-                </div>
                 <h3>{{ card.title }}</h3>
                 <p v-if="card.introduction" class="card-introduction">{{ card.introduction }}</p>
               </div>
-              <div class="card-progress">
-                <div class="progress-heading">
-                  <span>填写进度</span>
-                  <b
-                    >{{ card.answered ?? '—' }} <span>/ {{ card.total ?? '—' }} 题</span></b
+              <div class="card-footer">
+                <div class="card-progress">
+                  <span
+                    class="progress-count"
+                    :aria-label="'已回答 ' + (card.answered ?? '未知') + ' 题，共 ' + (card.total ?? '未知') + ' 题'"
                   >
+                    {{ card.answered ?? '—' }}/{{ card.total ?? '—' }} 题
+                  </span>
+                  <span
+                    v-if="card.statusText !== '未开始' && card.statusText !== '填写中'"
+                    class="questionnaire-status"
+                    :data-status="card.statusStyle"
+                  >
+                    {{ card.statusText }}
+                  </span>
                 </div>
-                <div
-                  class="progress-track"
-                  role="progressbar"
-                  :aria-label="card.title + '填写进度'"
-                  :aria-valuenow="card.percent ?? undefined"
-                  :aria-valuemin="0"
-                  :aria-valuemax="100"
+                <span
+                  class="card-action inline-flex items-center justify-center px-2 py-0.5 text-sm lg:px-4 lg:py-2 lg:text-base rounded-md bg-accent-color-600 text-white"
                 >
-                  <div :style="{ width: (card.percent ?? 0) + '%' }" />
-                </div>
-                <span class="card-action" :class="{ 'action-primary': card.actionPrimary }">{{ card.action }}</span>
+                  {{ card.action }}
+                </span>
               </div>
             </RouterLink>
           </div>
-        </template>
-      </section>
+        </section>
+      </div>
     </template>
     <div v-else class="overview-message">暂无可填写的问卷。</div>
   </div>
@@ -93,6 +82,7 @@
 
 <script lang="ts" setup>
 import { computed } from 'vue'
+import QuestionnairePrivacyNotice from '@/questionnaire/components/QuestionnairePrivacyNotice.vue'
 import {
   getRuntime,
   isQuestionnaireAllDoneV2,
@@ -123,11 +113,11 @@ const requiredSatisfied = computed(
 const optionalSatisfied = computed(() => known.value && optionalSubmitted.value > 0)
 
 const eligibilityHint = computed(() => {
-  if (!known.value) return '已提交状态暂未核对，请以实际提交结果为准。'
-  if (isQuestionnaireSavedAllDoneV2.value) return '已满足投票要求，可以参与投票，也可以继续填写其他问卷。'
-  if (isQuestionnaireAllDoneV2.value) return '草稿已达到填写要求，请提交问卷后参与投票。'
-  if (requiredSatisfied.value) return '还需提交任意一份选填问卷，即可参与投票。'
-  if (optionalSatisfied.value) return '还需提交必填问卷，即可参与投票。'
+  if (!known.value) return '暂未取得提交状态。'
+  if (isQuestionnaireSavedAllDoneV2.value) return ''
+  if (isQuestionnaireAllDoneV2.value) return '草稿已答完，请提交问卷。'
+  if (requiredSatisfied.value) return '还需提交任意一份选填问卷。'
+  if (optionalSatisfied.value) return '还需提交必填问卷。'
   return '请提交必填问卷，并至少提交一份选填问卷。'
 })
 
@@ -140,17 +130,14 @@ const cards = computed(() =>
       const state = questionnaireSubmissionState(questionnaire.id)
       const saved = savedIds.value.has(questionnaire.id)
       const done = runtime?.done ?? false
-      const titleMatch = questionnaire.title.match(/^([A-Z])\.\s*(.+)$/)
       const query: { questionnaireId: number; number?: number } = { questionnaireId: questionnaire.id }
       let statusText = '未开始'
       let statusStyle = 'idle'
       let action = '开始填写'
-      let actionPrimary = false
 
       if (state === 'unknown') {
         statusText = '待核对'
         action = runtime?.answeredCount ? '继续填写' : '开始填写'
-        actionPrimary = !!runtime?.answeredCount
       } else if (state === 'submitted' && saved) {
         statusText = '已提交'
         statusStyle = 'submitted'
@@ -159,17 +146,14 @@ const cards = computed(() =>
         statusText = done ? '有新变动' : '修改中'
         statusStyle = 'draft'
         action = done ? '前往提交' : '继续填写'
-        actionPrimary = true
       } else if (done) {
         statusText = '待提交'
         statusStyle = 'draft'
         action = '前往提交'
-        actionPrimary = true
       } else if (state === 'draft' || state === 'submitted' || runtime?.answeredCount) {
         statusText = state === 'submitted' ? '需补填' : '填写中'
         statusStyle = 'draft'
         action = '继续填写'
-        actionPrimary = true
       }
 
       if (runtime && action !== '修改问卷' && runtime.visibleGroups.length) {
@@ -179,17 +163,13 @@ const cards = computed(() =>
 
       return {
         ...questionnaire,
-        title: titleMatch?.[2] ?? questionnaire.title,
-        letter: titleMatch?.[1] ?? '',
         state,
         saved,
         answered: runtime?.answeredCount,
         total: runtime?.questionCount,
-        percent: runtime?.questionCount ? Math.round((100 * runtime.answeredCount) / runtime.questionCount) : undefined,
         statusText,
         statusStyle,
         action,
-        actionPrimary,
         query,
       }
     })
@@ -199,13 +179,11 @@ const sections = computed(() => [
   {
     key: 'required',
     title: '必填问卷',
-    description: '需全部提交',
     cards: cards.value.filter((card) => card.required),
   },
   {
     key: 'optional',
     title: '选填问卷',
-    description: '至少提交一份，可继续填写其他问卷',
     cards: cards.value.filter((card) => !card.required),
   },
 ])
@@ -216,7 +194,7 @@ const sections = computed(() => [
   container-type: inline-size;
   display: flex;
   flex-direction: column;
-  gap: 1.125rem;
+  gap: 1rem;
   width: 100%;
   min-width: 0;
 }
@@ -228,140 +206,114 @@ const sections = computed(() => [
 }
 
 .eligibility-panel {
-  border: 1px solid var(--color-accent-300);
-  border-left: 4px solid var(--color-accent-600);
-  border-radius: 0.75rem;
-  background: var(--color-surface);
-  padding: 0.875rem 1rem;
-}
-
-.eligibility-heading,
-.section-heading,
-.progress-heading,
-.card-heading {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--color-divider);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  font-size: 0.8125rem;
 }
 
 .eligibility-heading,
-.progress-heading {
-  justify-content: space-between;
+.eligibility-criteria,
+.criterion,
+.section-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
 }
 
 .eligibility-heading h2 {
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 700;
 }
 
-.eligibility-status,
-.questionnaire-status {
-  padding: 0.125rem 0.45rem;
-  border: 1px solid #e8d3a9;
-  border-radius: 0.3rem;
-  font-size: 0.75rem;
-  line-height: 1.2rem;
-  color: #946018;
-  background: #fff5e3;
+.eligibility-status {
+  color: var(--color-text-muted);
   white-space: nowrap;
 }
 
 .eligibility-status.is-eligible,
+.criterion.is-complete,
 .questionnaire-status[data-status='submitted'] {
   color: #357259;
-  border-color: #c8e0cd;
-  background: #eaf5ed;
 }
 
 .eligibility-criteria {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin: 0.65rem 0;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  color: var(--color-text-muted);
 }
 
-.eligibility-criterion {
-  display: flex;
+.criterion {
   align-items: center;
-  min-width: 0;
-  gap: 0.5rem;
-  border: 1px solid var(--color-divider);
-  border-radius: 0.45rem;
-  padding: 0.5rem 0.65rem;
-  font-size: 0.875rem;
+  gap: 0.25rem;
+  white-space: nowrap;
 }
 
-.eligibility-criterion b,
-.eligibility-criterion span:not(.criterion-marker) {
-  display: block;
+.criterion b {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
-.eligibility-criterion span:not(.criterion-marker),
 .eligibility-hint {
-  font-size: 0.75rem;
   color: var(--color-text-muted);
 }
 
-.criterion-marker {
-  display: grid;
-  place-items: center;
-  flex: 0 0 1.5rem;
-  height: 1.5rem;
-  border: 1px solid var(--color-accent-300);
-  border-radius: 50%;
-  color: var(--color-text-muted);
+.questionnaire-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
 }
 
-.criterion-marker.is-complete {
-  color: white;
-  background: #357259;
-  border-color: #357259;
+.questionnaire-section {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .section-heading {
-  flex-wrap: wrap;
-  align-items: baseline;
   margin-bottom: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .section-heading h2 {
-  font-size: 1.125rem;
-  font-weight: 700;
+  font-size: 1.25rem;
+  font-weight: 400;
 }
 
 .section-heading span {
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   color: var(--color-text-muted);
 }
 
 .questionnaire-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
-  align-items: stretch;
+  flex: 1;
 }
 
 .questionnaire-card {
   display: flex;
   flex-direction: column;
-  gap: 0.8rem;
-  padding: 0.875rem 1rem;
-  border: 1px solid var(--color-divider);
-  border-radius: 0.75rem;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 8.5rem;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
   background: var(--color-surface);
   color: var(--color-text);
-  transition: border-color 160ms ease, box-shadow 160ms ease;
-}
-
-.questionnaire-card.required-card {
-  border-color: var(--color-accent-400);
+  transition: border-color 160ms ease;
 }
 
 .questionnaire-card:hover,
 .questionnaire-card:focus-visible {
   border-color: var(--color-accent-600);
   color: var(--color-text);
-  box-shadow: 0 4px 12px -8px var(--color-accent-800);
 }
 
 .questionnaire-card:focus-visible {
@@ -369,139 +321,102 @@ const sections = computed(() => [
   outline-offset: 2px;
 }
 
-.card-content {
-  min-width: 0;
-}
-
-.questionnaire-letter {
-  display: grid;
-  place-items: center;
-  flex: 0 0 1.65rem;
-  height: 1.65rem;
-  border-radius: 0.35rem;
-  color: var(--color-accent-700);
-  background: var(--color-accent-100);
-  font-weight: 700;
-}
-
-.card-category {
-  color: var(--color-text-muted);
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-
-.required-card .card-category {
-  color: var(--color-accent-700);
-  font-weight: 600;
-}
-
-.questionnaire-status {
-  margin-left: auto;
-}
-
-.questionnaire-status[data-status='idle'] {
-  color: var(--color-text-muted);
-  background: #fbf8f7;
-  border-color: var(--color-divider);
-}
-
 .card-content h3 {
-  margin: 0.5rem 0 0.25rem;
-  font-size: 1.125rem;
-  font-weight: 700;
-  line-height: 1.4;
+  margin: 0 0 0.4rem;
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.75rem;
 }
 
 .card-introduction {
-  color: var(--color-text-muted);
-  font-size: 0.8125rem;
-  line-height: 1.55;
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
 }
 
 .card-progress {
-  margin-top: auto;
-  min-width: 0;
-}
-
-.progress-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
   font-size: 0.75rem;
+  flex-wrap: wrap;
   color: var(--color-text-muted);
 }
 
-.progress-heading b {
-  color: var(--color-text);
-  font-size: 0.875rem;
+.progress-count {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.progress-heading b span {
-  font-size: 0.75rem;
-  font-weight: 400;
+.questionnaire-status {
   color: var(--color-text-muted);
 }
 
-.progress-track {
-  height: 0.375rem;
-  overflow: hidden;
-  background: var(--color-accent-100);
-  border-radius: 1rem;
-  margin: 0.375rem 0 0.75rem;
-}
-
-.progress-track > div {
-  height: 100%;
-  background: var(--color-accent-600);
-  border-radius: inherit;
-}
-
-.submitted-card .progress-track > div {
-  background: #357259;
+.questionnaire-status[data-status='draft'] {
+  color: #946018;
 }
 
 .card-action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.375rem;
-  padding: 0.375rem 0.75rem;
-  border: 1px solid var(--color-accent-300);
-  border-radius: 0.4rem;
-  color: var(--color-accent-700);
-  font-weight: 600;
-  font-size: 0.875rem;
+  white-space: nowrap;
+  margin-left: auto;
 }
 
-.card-action.action-primary {
-  color: var(--color-on-accent);
-  background: var(--color-accent-600);
-  border-color: var(--color-accent-600);
+.questionnaire-card:hover .card-action,
+.questionnaire-card:focus-visible .card-action {
+  background: var(--color-accent-700);
 }
 
-.submitted-card .card-action {
-  color: var(--color-text-muted);
-  border-color: var(--color-divider);
-}
-
-@container (min-width: 40rem) {
-  .required-single .questionnaire-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(12rem, 33%);
-    gap: 1.25rem;
-    align-items: center;
+@container (min-width: 36rem) {
+  .questionnaire-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .required-single .card-progress {
-    margin-top: 0;
+  .questionnaire-card {
+    min-height: 10rem;
+  }
+}
+
+@container (min-width: 54rem) {
+  .questionnaire-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .questionnaire-card {
+    min-height: 11rem;
+  }
+}
+
+@container (min-width: 64rem) {
+  .card-content h3 {
+    font-size: 1.5rem;
+    line-height: 2rem;
   }
 }
 
 @container (max-width: 28rem) {
-  .eligibility-criteria {
-    grid-template-columns: 1fr;
+  .eligibility-panel {
+    gap: 0.3rem 0.65rem;
+    padding: 0.55rem 0.7rem;
+  }
+
+  .eligibility-hint {
+    flex-basis: 100%;
   }
 
   .questionnaire-card {
-    padding: 0.75rem;
+    gap: 0.55rem;
+    padding: 0.65rem 0.75rem;
   }
 }
 </style>

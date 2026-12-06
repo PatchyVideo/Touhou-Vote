@@ -70,7 +70,7 @@
 `loadQuestionnaireStructure(force = false)` 在当前应用成功加载后复用内存，合并进行中请求；刷新页面后重新请求后端，失败可手动重试；`force` 可跳过成功内存复用。
 结构加载成功后用当前定义归一化答案；`toggleOption`、`setInput` 写入本地草稿。
 退出登录会调用 `clearQuestionnaireV2LocalData()` 清除上述两个存储键及内存草稿。
-结构内存与填写草稿用途不同，移除旧题库缓存不删除个人答案。首页名称与说明读取后端 title/introduction；问卷主页由桌面/移动端共享的 `QuestionnaireOverview.vue` 展示，按 required 分为必填和选填两区，不预留旧版配图空间。
+结构内存与填写草稿用途不同，移除旧题库缓存不删除个人答案。首页名称与说明读取后端 title/introduction；问卷主页由桌面/移动端共享的 `QuestionnaireOverview.vue` 展示，按 required 分为必填和选填两区，宽屏必填与选填上下分区、共用三列等尺寸卡片，窄屏统一列表；资格摘要与题数/提交状态分开，不预留旧版配图空间。
 
 ## Legacy 文件与维护入口
 
@@ -100,4 +100,4 @@
 
 ### 主页进度展示
 
-首页每张卡片的已答/可见题数来自当前本地运行时 `answeredCount / questionCount`，条件显示题目随运行时更新；提交情况与投票资格从 `questionnaireSavedCompletionV2` 提供的已核对、已完成提交集合判断。已完成但未提交的草稿不计入正式资格；编辑已提交答案不会撤销原有正式资格。首页继续填写跳往第一道未完成题，完成但需提交的草稿进入最后一题。填写页面及提交逻辑不变。
+首页每张卡片的已答/可见题数来自当前本地运行时 `answeredCount / questionCount`，条件显示题目随运行时更新；提交情况与投票资格从 `questionnaireSavedCompletionV2` 提供的已核对、已完成提交集合判断。已完成但未提交的草稿不计入正式资格；编辑已提交答案不会撤销原有正式资格。首页继续填写跳往第一道未完成题，完成但需提交的草稿进入最后一题。填写及提交规则不变。总览与填写页共享 `QuestionnairePrivacyNotice.vue`，说明问卷用途、公开展示方式及避免在自由填写中提供个人身份信息；关闭说明不影响答题。
