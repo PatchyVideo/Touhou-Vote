@@ -5,7 +5,7 @@
     "dev": "vite",
     "build": "vite build",
     "serve": "vite preview",
-    "codegen": "node ./scripts/codegen.js"
+    "codegen": "graphql-codegen --config ./src/graphql/codegen.yml"
   },
   "dependencies": {
     "@apollo/client": "^3.11.8",
@@ -14,7 +14,6 @@
     "@vue/apollo-util": "4.0.0-beta.4",
     "@vueuse/components": "^10.0.2",
     "@vueuse/core": "^10.0.2",
-    "bson-objectid": "^2.0.4",
     "graphql": "^16.9.0",
     "html2canvas": "^1.4.1",
     "nprogress": "1.0.0-1",
@@ -24,8 +23,6 @@
   },
   "devDependencies": {
     "@graphql-codegen/cli": "^3.3.0",
-    "@graphql-codegen/fragment-matcher": "^4.0.1",
-    "@graphql-codegen/schema-ast": "^3.0.1",
     "@graphql-codegen/typescript": "^3.0.3",
     "@iconify-json/uil": "^1.1.8",
     "@rollup/plugin-yaml": "^4.0.1",

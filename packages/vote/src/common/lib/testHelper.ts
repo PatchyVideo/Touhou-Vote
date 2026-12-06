@@ -16,7 +16,7 @@ import {
   voteToken,
 } from '@/home/lib/user'
 import { reloadWithBootstrap } from '@/main/lib/appBootstrap'
-import type { Voter } from '@/graphql/__generated__/graphql'
+import type { VoterFe as Voter } from '@/graphql/__generated__/graphql'
 import { CHARACTERVOTENUM, characters } from '@/vote-character/lib/voteData'
 import { characterList } from '@/vote-character/lib/characterList'
 import { Character } from '@/vote-character/lib/character'
@@ -134,7 +134,7 @@ export function saveLoginTokens(): TestLoginSnapshotSummary {
   }
   localStorage.setItem(TEST_LOGIN_SNAPSHOT_KEY, JSON.stringify(snapshot))
 
-  const summary = { username: storedUser.username, savedAt: snapshot.savedAt }
+  const summary = { username: storedUser.username ?? null, savedAt: snapshot.savedAt }
   console.log('✅ 测试登录 token 已保存', summary)
   return summary
 }

@@ -120,9 +120,6 @@ importers:
       '@vueuse/core':
         specifier: ^10.0.2
         version: 10.11.1(vue@3.5.34(typescript@5.9.3))
-      bson-objectid:
-        specifier: ^2.0.4
-        version: 2.0.4
       d3:
         specifier: ^7.8.4
         version: 7.9.0
@@ -148,12 +145,6 @@ importers:
       '@graphql-codegen/cli':
         specifier: ^3.3.0
         version: 3.3.1(@babel/core@7.29.0)(@types/node@18.19.130)(encoding@0.1.13)(graphql@16.14.0)
-      '@graphql-codegen/fragment-matcher':
-        specifier: ^4.0.1
-        version: 4.0.1(graphql@16.14.0)
-      '@graphql-codegen/schema-ast':
-        specifier: ^3.0.1
-        version: 3.0.1(graphql@16.14.0)
       '@graphql-codegen/typescript':
         specifier: ^3.0.3
         version: 3.0.4(encoding@0.1.13)(graphql@16.14.0)
@@ -231,9 +222,6 @@ importers:
       '@vueuse/core':
         specifier: ^10.0.2
         version: 10.11.1(vue@3.5.34(typescript@5.9.3))
-      bson-objectid:
-        specifier: ^2.0.4
-        version: 2.0.4
       graphql:
         specifier: ^16.9.0
         version: 16.14.0
@@ -256,12 +244,6 @@ importers:
       '@graphql-codegen/cli':
         specifier: ^3.3.0
         version: 3.3.1(@babel/core@7.29.0)(@types/node@18.19.130)(encoding@0.1.13)(graphql@16.14.0)
-      '@graphql-codegen/fragment-matcher':
-        specifier: ^4.0.1
-        version: 4.0.1(graphql@16.14.0)
-      '@graphql-codegen/schema-ast':
-        specifier: ^3.0.1
-        version: 3.0.1(graphql@16.14.0)
       '@graphql-codegen/typescript':
         specifier: ^3.0.3
         version: 3.0.4(encoding@0.1.13)(graphql@16.14.0)
@@ -821,11 +803,6 @@ packages:
 
   '@graphql-codegen/core@3.1.0':
     resolution: {integrity: sha512-DH1/yaR7oJE6/B+c6ZF2Tbdh7LixF1K8L+8BoSubjNyQ8pNwR4a70mvc1sv6H7qgp6y1bPQ9tKE+aazRRshysw==}
-    peerDependencies:
-      graphql: ^0.8.0 || ^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^14.0.0 || ^15.0.0 || ^16.0.0
-
-  '@graphql-codegen/fragment-matcher@4.0.1':
-    resolution: {integrity: sha512-m1jjCBppB+QXupYu8eVM1BZM36APPArHEVB8R0v29Vj2Kz/35+pe682PyQaf7iyxTkemW759h2KIvWFtXdLCJQ==}
     peerDependencies:
       graphql: ^0.8.0 || ^0.9.0 || ^0.10.0 || ^0.11.0 || ^0.12.0 || ^0.13.0 || ^14.0.0 || ^15.0.0 || ^16.0.0
 
@@ -1729,9 +1706,6 @@ packages:
 
   bser@2.1.1:
     resolution: {integrity: sha512-gQxTNE/GAfIIrmHLUE3oJyp5FO6HRBfhjnw4/wMmA63ZGDJnWBmgY/lyQBpnDUkGmAhbSe39tx2d/iTOAfglwQ==}
-
-  bson-objectid@2.0.4:
-    resolution: {integrity: sha512-vgnKAUzcDoa+AeyYwXCoHyF2q6u/8H46dxu5JN+4/TZeq/Dlinn0K6GvxsCLb3LHUJl0m/TLiEK31kUwtgocMQ==}
 
   buffer-from@1.1.2:
     resolution: {integrity: sha512-E+XQCRwSbaaiChtv6k6Dwgc+bx+Bs6vuKJHHl5kox/BaKbhiXzqQOwK4cO22yElGp2OCmjwVhT3HmxgyPGnJfQ==}
@@ -4761,12 +4735,6 @@ snapshots:
       graphql: 16.14.0
       tslib: 2.5.3
 
-  '@graphql-codegen/fragment-matcher@4.0.1(graphql@16.14.0)':
-    dependencies:
-      '@graphql-codegen/plugin-helpers': 4.2.0(graphql@16.14.0)
-      graphql: 16.14.0
-      tslib: 2.5.3
-
   '@graphql-codegen/plugin-helpers@4.2.0(graphql@16.14.0)':
     dependencies:
       '@graphql-tools/utils': 9.2.1(graphql@16.14.0)
@@ -6032,8 +6000,6 @@ snapshots:
   bser@2.1.1:
     dependencies:
       node-int64: 0.4.0
-
-  bson-objectid@2.0.4: {}
 
   buffer-from@1.1.2: {}
 

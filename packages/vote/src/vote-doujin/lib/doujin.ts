@@ -75,6 +75,6 @@ export const doujinTypes: DoujinType[] = [
   },
 ]
 
-export function getDoujinTypeData(value: DoujinType['value']): DoujinType {
+export function getDoujinTypeData(value: string): DoujinType {
   return doujinTypes.find((v) => v.value === value) || doujinTypes[0]
 }

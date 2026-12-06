@@ -14,7 +14,6 @@
     "@vue/apollo-composable": "4.0.0-beta.4",
     "@vue/apollo-util": "4.0.0-beta.4",
     "@vueuse/core": "^10.0.2",
-    "bson-objectid": "^2.0.4",
     "d3": "^7.8.4",
     "date-fns": "^2.29.3",
     "echarts": "^5.4.2",
@@ -25,8 +24,6 @@
   },
   "devDependencies": {
     "@graphql-codegen/cli": "^3.3.0",
-    "@graphql-codegen/fragment-matcher": "^4.0.1",
-    "@graphql-codegen/schema-ast": "^3.0.1",
     "@graphql-codegen/typescript": "^3.0.3",
     "@iconify-json/carbon": "^1.1.16",
     "@iconify-json/uil": "^1.2.3",

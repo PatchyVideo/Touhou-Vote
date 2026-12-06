@@ -3,7 +3,7 @@ import { draftKeys, restoreVoteDraft } from '@/common/lib/voteDraft'
 import { computed, ref, watch } from 'vue'
 import { Couple } from '@/vote-couple/lib/couple'
 import { characterListFromBackend as characterList } from '@/common/lib/voteObjectsDataSource'
-import type { CpSubmitQuery } from '@/graphql/__generated__/graphql'
+import type { CpSubmit } from '@/graphql/__generated__/graphql'
 import { Character } from '@/vote-character/lib/character'
 
 // Honmei data, as New Couple if no data
@@ -44,7 +44,7 @@ function setVoteDataCouples(): void {
   draftRevision.value++
 }
 
-export function updateVotecouple(coupleVoteData: CpSubmitQuery[]): void {
+export function updateVotecouple(coupleVoteData: CpSubmit[]): void {
   draftRestored = true
   const couplesDataLocal: CoupleDraft[] = JSON.parse(localStorage.getItem(draftKeys.cp) || '[]')
   if (JSON.stringify(couplesDataLocal) != '[]') {

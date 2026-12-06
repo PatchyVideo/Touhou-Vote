@@ -11,19 +11,9 @@ generates:
       nonOptionalTypename: true
       scalars:
         DateTimeUtc: Date
-        UtcDateTime: Date
-        ObjectId: '../index#ObjectID as ObjectId'
-  src/graphql/__generated__/graphql.fragment.ts:
-    plugins:
-      - fragment-matcher
-  src/graphql/__generated__/schema.graphql:
-    plugins:
-      - schema-ast
   src/graphql/__generated__/typePolicies.ts:
     plugins:
       - src/graphql/scripts/codegenPluginTypePolicy.js
     config:
       scalarTypePolicies:
         DateTimeUtc: '../typePolicies#dateTypePolicy'
-        UtcDateTime: '../typePolicies#dateTypePolicy'
-        ObjectId: '../typePolicies#objectIdTypePolicy'
