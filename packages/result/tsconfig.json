@@ -3,10 +3,11 @@
   "exclude": ["dist", "node_modules"],
   "compilerOptions": {
     "lib": ["ESNext", "ESNext.AsyncIterable", "DOM", "WebWorker"],
-    "types": ["vite/client", "vite-plugin-vue-layouts/client"],
+    "types": ["vite/client", "./node_modules/vite-plugin-vue-layouts/client.d.ts"],
     "jsx": "preserve",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "vite-plugin-vue-layouts": ["./node_modules/vite-plugin-vue-layouts/dist/index.d.ts"]
     }
   }
 }
