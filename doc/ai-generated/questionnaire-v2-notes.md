@@ -70,7 +70,7 @@
 `loadQuestionnaireStructure(force = false)` 在当前应用成功加载后复用内存，合并进行中请求；刷新页面后重新请求后端，失败可手动重试；`force` 可跳过成功内存复用。
 结构加载成功后用当前定义归一化答案；`toggleOption`、`setInput` 写入本地草稿。
 退出登录会调用 `clearQuestionnaireV2LocalData()` 清除上述两个存储键及内存草稿。
-结构内存与填写草稿用途不同，移除旧题库缓存不删除个人答案。首页名称与说明读取后端 title/introduction，按 key 的配图暂保留。
+结构内存与填写草稿用途不同，移除旧题库缓存不删除个人答案。首页名称与说明读取后端 title/introduction；问卷主页由桌面/移动端共享的 `QuestionnaireOverview.vue` 展示，按 required 分为必填和选填两区，不预留旧版配图空间。
 
 ## Legacy 文件与维护入口
 
@@ -94,6 +94,10 @@
 
 用户确认的目标配置：A 为 main/required，B/C/D 为 extra/非required，组选填至少完成1份且允许多填；真实题库身份与分类尚未核验。后台通过 required/category 调整成员，阈值目前写在代码里，没有新增后台配额配置。
 
-前端政策入口为 `packages/shared/api/questionnaire.ts:meetsQuestionnaireCompletionPolicy`，状态中心 `isQuestionnaireAllDoneV2` 调用它，路由守卫和提交后提示读取同一预判。它基于当前本地草稿，可随尚未提交的编辑变化，不能代表后端已保存的完成状态。
+前端政策入口为 `packages/shared/api/questionnaire.ts:meetsQuestionnaireCompletionPolicy`。状态中心分别用本地草稿和已提交答案计算完成情况；角色、音乐、CP 可先浏览及编辑草稿，正式提交时使用已核对的正式完成状态，不用本地填写进度代替提交。无法核对时交给后端最终校验；作品提名维持原前端访问限制。
 
-角色/音乐/组合的后端闸门读取本届最新已保存答案；本轮已本地移除 raw_paper 直接放行及空配置 row-coverage 兜底。首页满足条件时提示先提交保存，合法部分提交成功提示保存回答；投票被拒绝时沿用现有提示展示后端 human_readable_message。提名服务未调用同一闸门。后端政策/实际拦截入口集中记录在后端 `docs/architecture/backend-overview.md` 的“问卷整体完成闸门与配置入口”。调整配额时同步两端政策与文案，不把整体配额用于逐份完成率。未部署，真实题库分类未核验。
+角色/音乐/组合的后端闸门读取本届最新已保存答案；本轮已本地移除 raw_paper 直接放行及空配置 row-coverage 兜底。首页满足条件时提示先提交保存，合法部分提交成功提示保存回答；投票被问卷资格闸门拒绝时由共用 `voteGateError.ts` 提示并引导至问卷总览，用户可取消并继续编辑草稿。提名服务未调用同一闸门。后端政策/实际拦截入口集中记录在后端 `docs/architecture/backend-overview.md` 的“问卷整体完成闸门与配置入口”。调整配额时同步两端政策与文案，不把整体配额用于逐份完成率。未部署，真实题库分类未核验。
+
+### 主页进度展示
+
+首页每张卡片的已答/可见题数来自当前本地运行时 `answeredCount / questionCount`，条件显示题目随运行时更新；提交情况与投票资格从 `questionnaireSavedCompletionV2` 提供的已核对、已完成提交集合判断。已完成但未提交的草稿不计入正式资格；编辑已提交答案不会撤销原有正式资格。首页继续填写跳往第一道未完成题，完成但需提交的草稿进入最后一题。填写页面及提交逻辑不变。

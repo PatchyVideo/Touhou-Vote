@@ -198,20 +198,26 @@ export function questionnaireSubmissionState(questionnaireId: number): Submissio
   )
 }
 
-export const isQuestionnaireSavedAllDoneV2 = computed(() => {
-  if (!submittedKnown.value) return false
+// The homepage presents confirmed completion separately from local answer progress.
+export const questionnaireSavedCompletionV2 = computed(() => {
   const completed = new Set<number>()
-  for (const definition of questionnaires.value) {
-    const saved = submittedDrafts.value[definition.id]
-    if (!saved) continue
-    try {
-      if (parseQuestionnaireRuntimeV2(definition, saved).done) completed.add(definition.id)
-    } catch {
-      // A changed questionnaire definition may make an older saved answer unreadable.
+  if (submittedKnown.value) {
+    for (const definition of questionnaires.value) {
+      const saved = submittedDrafts.value[definition.id]
+      if (!saved) continue
+      try {
+        if (parseQuestionnaireRuntimeV2(definition, saved).done) completed.add(definition.id)
+      } catch {
+        // A changed questionnaire definition may make an older saved answer unreadable.
+      }
     }
   }
-  return meetsQuestionnaireCompletionPolicy(questionnaires.value, completed)
+  return { known: submittedKnown.value, completed }
 })
+
+export const isQuestionnaireSavedAllDoneV2 = computed(() =>
+  meetsQuestionnaireCompletionPolicy(questionnaires.value, questionnaireSavedCompletionV2.value.completed)
+)
 
 // Known saved answers govern eligibility; retain the existing preliminary rule if readback failed.
 export const isQuestionnaireEligibleV2 = computed(() =>
@@ -223,9 +229,6 @@ export const overallQuestionnaireSubmissionState = computed(() =>
     isQuestionnaireSavedAllDoneV2.value
   )
 )
-
-// 是否第一次完成全部问卷(用于提交成功弹窗的引导文案)
-export const firstCompleteQuestionnaireAll = ref(true)
 
 // 问卷名称列表(供切换抽屉/首页使用)
 export const questionnaireKeyToNameV2 = computed<

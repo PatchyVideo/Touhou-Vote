@@ -106,7 +106,7 @@
       <button
         class="w-full md:w-48 md:mx-auto py-2 flex items-center space-x-1 justify-center"
         :class="{ buttonDisabled: !musicsVotedNumber }"
-        @click="musicsVotedNumber ? (confirmBoxOpen = true) : ''"
+        @click="checkVote()"
       >
         {{ musicsVotedNumber ? '提交!' : '请投票' }}
       </button>
@@ -156,7 +156,7 @@ import { recordSubmittedVote } from '@/common/lib/voteSubmissionStatus'
 import { resetMusicDraftMemory } from './lib/voteData'
 import { computed, ref, watch, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
-import { handleQuestionnaireGateError } from '@/common/lib/voteGateError'
+import { ensureVoteQuestionnaire, handleQuestionnaireGateError } from '@/common/lib/voteGateError'
 import NavVote from '@/common/components/NavVote.vue'
 import MusicSelect from './components/MusicSelect.vue'
 import MusicHonmeiCard from './components/MusicHonmeiCard.vue'
@@ -268,6 +268,10 @@ const musicHonmeiIsSelected = ref(false)
 
 const confirmBoxOpen = ref(false)
 
+function checkVote(): void {
+  if (musicsVotedNumber.value && ensureVoteQuestionnaire(router)) confirmBoxOpen.value = true
+}
+
 const MusicSubmit = computed<schema.MusicSubmit[]>(() =>
   musics.value
     .filter((item) => item.id != music0.id)
@@ -282,6 +286,10 @@ const MusicSubmit = computed<schema.MusicSubmit[]>(() =>
 const { submitting, run: runVoteSubmit } = useSingleFlightSubmit()
 async function vote(): Promise<void> {
   await runVoteSubmit(async () => {
+    if (!ensureVoteQuestionnaire(router)) {
+      confirmBoxOpen.value = false
+      return
+    }
     const token = voteToken.value
     const submittedRows = MusicSubmit.value.map((row) => ({ ...row }))
     const result = await mutate({
@@ -313,7 +321,10 @@ const { mutate, loading, onError } = useMutation<Mutation>(
   `
 )
 onError((error) => {
-  if (handleQuestionnaireGateError(error, router)) return
+  if (handleQuestionnaireGateError(error, router)) {
+    confirmBoxOpen.value = false
+    return
+  }
   console.log(error.graphQLErrors?.[0]?.extensions?.error_kind)
   if (error.graphQLErrors?.[0]?.extensions?.error_kind === 'REQUEST_TOO_FREQUENT') popMessageText('请求过于频繁！')
   else if (error.networkError) popMessageText('投票失败，请检查网络连接后重试。')

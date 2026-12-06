@@ -131,10 +131,15 @@ test('refresh restores edited questionnaires and successful submission only clea
     assert.deepEqual(answers(), ['', '后端已保存', '旧缓存草稿'])
     assert.equal(state.drafts.value[2].editRevision, null)
     assert.deepEqual([1, 2, 3].map(state.questionnaireSubmissionState), ['not-started', 'submitted', 'draft'])
+    assert.equal(state.questionnaireSavedCompletionV2.value.known, true)
+    assert.deepEqual([...state.questionnaireSavedCompletionV2.value.completed], [2])
 
     state.setInput(1, 10, '刚填的答案')
     state.setInput(2, 20, '')
     assert.deepEqual([1, 2, 3].map(state.questionnaireSubmissionState), ['draft', 'changed', 'draft'])
+    // Home eligibility tracks the saved answer, not the newly edited local draft.
+    assert.deepEqual([...state.questionnaireSavedCompletionV2.value.completed], [2])
+    assert.equal(state.getRuntime(2)?.answeredCount, 0)
     const firstRevision = state.drafts.value[1].editRevision
     assert.equal(typeof firstRevision, 'string')
     state.setInput(1, 10, '刚填的答案')
@@ -162,6 +167,8 @@ test('refresh restores edited questionnaires and successful submission only clea
     assert.deepEqual(answers(), ['等待提交期间的修改', '', '后端更新'])
     assert.deepEqual([1, 2, 3].map(state.questionnaireSubmissionState), ['draft', 'not-started', 'draft'])
     assert.equal(state.isQuestionnaireEligibleV2.value, false)
+    assert.equal(state.questionnaireSavedCompletionV2.value.known, true)
+    assert.equal(state.questionnaireSavedCompletionV2.value.completed.size, 0)
   } finally {
     globalThis.fetch = original
   }

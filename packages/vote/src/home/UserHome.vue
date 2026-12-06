@@ -256,7 +256,7 @@
   </div>
   <VoteMessageBox v-model:open="resetTabMessageBoxOpen" title="提示" close-button>
     <div class="p-2">
-      需要先完成并提交<strong>全部必填问卷</strong>和<strong>至少一份选填问卷</strong>才能开始投票哦！
+      需要先完成并提交<strong>全部必填问卷</strong>和<strong>至少一份选填问卷</strong>才能进行作品提名。
     </div>
   </VoteMessageBox>
 </template>
@@ -312,7 +312,7 @@ const TabList = [
     type: 'questionnaire',
     title: '填写问卷',
     icon: 'https://image.touhou.ai/i/2026/09/14/6aa7469a4fcd0.png',
-    desc: '投票之前请先完成调查问卷哦',
+    desc: '正式提交投票前请完成问卷哦',
     state: () => overallQuestionnaireSubmissionState.value,
     buttonText: () => (IsQuestionnaireAllDone.value ? '修改问卷' : '开始填写'),
     buttonDisabled: () => false,
@@ -326,13 +326,9 @@ const TabList = [
     desc: '为您喜爱的角色/曲目/CP投上一票吧！',
     state: () => allVoteSubmissionState.value,
     buttonText: () =>
-      IsQuestionnaireAllDone.value
-        ? voteCharacterComplete.value && voteMusicComplete.value && voteCoupleComplete.value
-          ? '修改投票'
-          : '开始投票'
-        : '请先填写问卷哦',
-    buttonDisabled: () => !IsQuestionnaireAllDone.value,
-    buttonFunction: () => IsQuestionnaireAllDone.value && systemListOpen('vote'),
+      voteCharacterComplete.value && voteMusicComplete.value && voteCoupleComplete.value ? '修改投票' : '开始投票',
+    buttonDisabled: () => false,
+    buttonFunction: () => systemListOpen('vote'),
     component: UserVoteDp,
   },
   {
@@ -418,7 +414,7 @@ const dpActiveTab = computed<number>({
 })
 const resetTabMessageBoxOpen = ref(false)
 watch(dpActiveTab, (tab) => {
-  if (!props.cardEditor && !IsQuestionnaireAllDone.value && tab > 0) {
+  if (!props.cardEditor && !IsQuestionnaireAllDone.value && tab === 2) {
     resetTabMessageBoxOpen.value = true
     router.push({
       path: route.path,
