@@ -7,7 +7,7 @@ import { useCharacterCandidateBrowser } from '@/common/lib/useCharacterCandidate
 
 export const characterList = characterListFromBackend
 
-export const characterListLeft = computed(() => {
+const characterListLeft = computed(() => {
   const votedIds = new Set(characters.value.map((character) => character.id))
   return characterList.value.filter((character) => !votedIds.has(character.id))
 })

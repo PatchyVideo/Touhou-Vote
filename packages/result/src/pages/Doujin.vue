@@ -357,8 +357,3 @@ Planted in our heart,waiting to germinate into fantasy/is an outcome.Spread arou
   },
 ]
 </script>
-
-<route lang="yaml">
-meta:
-  navid: doujin
-</route>

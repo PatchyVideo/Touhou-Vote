@@ -16,7 +16,7 @@ type Options = {
   /** The card page validates originals, fallbacks and QR in its prepare callback. */
   resourcesPrepared?: boolean
 }
-export interface ImageResult {
+interface ImageResult {
   version: unknown
   blob: Blob
   url: string
@@ -28,9 +28,6 @@ export interface ImageResult {
 let canvasQueue: Promise<unknown> = Promise.resolve()
 const DRAW_TIMEOUT = 30_000
 const TIMEOUT_MESSAGE = '图片生成超时请刷新页面重试'
-export function createVoteImageExportAbortError() {
-  return new Error('VOTE_IMAGE_EXPORT_ABORT')
-}
 const resolveName = (name: Options['fileName']) => (typeof name === 'function' ? name() : name)
 async function inspectPng(blob: Blob, width: number, height: number) {
   if (!blob.size) throw new Error('PNG 数据为空')
@@ -211,11 +208,6 @@ export function useVoteImageExport(options: Options) {
   function closePreview() {
     exportDialogOpen.value = false
   }
-  function openExport() {
-    if (!permitted()) return
-    exportDialogOpen.value = true
-    ensureReady()
-  }
   function downloadImage() {
     if (!canSave.value || !result.value || !permitted() || result.value.version !== options.version?.()) return
     const link = document.createElement('a')
@@ -284,7 +276,6 @@ export function useVoteImageExport(options: Options) {
     ensureReady,
     markGenerating,
     closePreview,
-    openExport,
     downloadImage,
     canShare,
     shareImage,

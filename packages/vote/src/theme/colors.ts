@@ -29,7 +29,6 @@ export const palette = {
   fallback: {
     character: accent[600], // default card color
     honmei: accent[800], // default honmei header
-    contrast: '#999999', // for very light backgrounds
   },
   /** Department colors */
   department: {
@@ -49,8 +48,6 @@ export const palette = {
     other: '#733542',
   },
 } as const
-
-export type Palette = typeof palette
 
 /** Missing or invalid catalog colors keep older backends and drafts compatible. */
 export function representativeColor(value?: string | null): string {

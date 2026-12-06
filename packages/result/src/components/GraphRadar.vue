@@ -22,7 +22,6 @@ import { LegendComponent, TitleComponent, ToolboxComponent, TooltipComponent } f
 import { BarChart, RadarChart } from 'echarts/charts'
 import { UniversalTransition } from 'echarts/features'
 import { CanvasRenderer } from 'echarts/renderers'
-import { sum } from 'd3'
 import { getGraphBarOption } from '@/lib/graphBar'
 
 const props = defineProps<{
@@ -121,20 +120,18 @@ onMounted(() => {
     })
   }
 })
+const sum = (values: number[]) => values.reduce((acc, value) => acc + (Number.isFinite(+value) ? +value : 0), 0)
+
 function getFormatter(name: string, value: number[]): HTMLElement {
-  let div = document.createElement('div')
+  const div = document.createElement('div')
+  const total = sum(value)
   let tooltipHTML = '<span>' + name + ':</span>'
   for (let i = 0; i < value.length; i++) {
+    const percentage = total && Number.isFinite(+value[i]) ? ((value[i] * 100) / total).toFixed(2) : '0.00'
     tooltipHTML +=
       name === '男性相对比例' || name === '女性相对比例'
-        ? '<div>' + props.indicator[i] + ': ' + ((value[i] * 100) / sum(value)).toFixed(2) + '% </div>'
-        : '<div>' +
-          props.indicator[i] +
-          ': ' +
-          value[i] +
-          ' (' +
-          ((value[i] * 100) / sum(value)).toFixed(2) +
-          '%) </div>'
+        ? `<div>${props.indicator[i]}: ${percentage}% </div>`
+        : `<div>${props.indicator[i]}: ${value[i]} (${percentage}%) </div>`
   }
   div.innerHTML = tooltipHTML
   return div

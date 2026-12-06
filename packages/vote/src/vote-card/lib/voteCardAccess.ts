@@ -37,7 +37,7 @@ function hasSynchronizedIdentity(): boolean {
   pauseCardForExternalCredentials()
   return false
 }
-export function decodeToken(token: string): Record<string, unknown> {
+function decodeToken(token: string): Record<string, unknown> {
   const segment = token.split('.')[1]
   if (!segment) throw new Error('凭证结构异常，请重新登录')
   return JSON.parse(
@@ -49,7 +49,7 @@ export function decodeToken(token: string): Record<string, unknown> {
     )
   )
 }
-export function acceptedTokenIdentity(session: Record<string, unknown>, vote: Record<string, unknown>) {
+function acceptedTokenIdentity(session: Record<string, unknown>, vote: Record<string, unknown>) {
   const account = session.user_id || session.sub
   if (typeof account !== 'string' || !account || account !== (vote.user_id || vote.sub))
     throw new Error('会话与投票凭证账号不一致，请重新登录')

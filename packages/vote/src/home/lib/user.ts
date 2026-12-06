@@ -63,7 +63,7 @@ export const sessionToken = ref<string>('')
  * 开发模式标志
  * 仅用于开发和测试环境，允许使用测试数据绕过后端验证
  */
-export const isDevMode = ref<boolean>(false)
+const isDevMode = ref<boolean>(false)
 
 export const isLogin = computed(() => voteToken.value != '')
 
@@ -138,7 +138,7 @@ function replacePhoneNum(phone: string): string {
   return (replacedPhoneNum += phone.slice(-4))
 }
 
-export function getUserDataFromLocalStorage(): void {
+function getUserDataFromLocalStorage(): void {
   const userData = JSON.parse(localStorage.getItem('user') || '{}')
   const tokenData = localStorage.getItem('voteToken') || ''
   const sessionData = localStorage.getItem('sessionToken') || ''
@@ -183,7 +183,7 @@ export function deleteUserData(): void {
  */
 const LOGIN_STATE_STORAGE_KEYS = ['user', 'voteToken', 'sessionToken']
 
-export function syncLoginStateFromStorage(): void {
+function syncLoginStateFromStorage(): void {
   getUserDataFromLocalStorage()
 }
 

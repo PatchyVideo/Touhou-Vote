@@ -9,7 +9,7 @@ import { musicListFromBackend } from '@/common/lib/voteObjectsDataSource'
 
 export const musicList = musicListFromBackend
 
-export const musicListLeft = computed<Music[]>(() => {
+const musicListLeft = computed<Music[]>(() => {
   let list = musicList.value.filter((music) => {
     let musicInMusics = false
     for (let i = 0; i < musics.value.length; i++) {

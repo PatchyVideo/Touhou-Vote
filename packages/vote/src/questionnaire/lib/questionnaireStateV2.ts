@@ -27,7 +27,7 @@ export const structureError = ref<string | null>(null)
 
 let resolveStructureReady: (() => void) | null = null
 // 成功 / 缓存命中 / 出错 都会 resolve,绝不挂起守卫。
-export const structureReady: Promise<void> = new Promise((resolve) => {
+const structureReady: Promise<void> = new Promise((resolve) => {
   resolveStructureReady = resolve
 })
 let structureReadyResolved = false

@@ -1,18 +1,15 @@
 import { draftRevision } from '@/vote-card/lib/voteDraftBridge'
 import { draftKeys, restoreVoteDraft } from '@/common/lib/voteDraft'
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { Couple } from '@/vote-couple/lib/couple'
 import { characterListFromBackend as characterList } from '@/common/lib/voteObjectsDataSource'
 import type { CpSubmit } from '@/graphql/__generated__/graphql'
 import { Character } from '@/vote-character/lib/character'
 
-// Honmei data, as New Couple if no data
 // READONLY
 export const CPVOTENUM = 4
 
 // Vote data, including blank ticket seat (as New Couple)
-export const coupleHonmei = computed<Couple>(() => couples.value.find((couple) => couple.honmei) || new Couple())
-
 export const couples = ref<Couple[]>(new Array(CPVOTENUM).fill(null).map(() => new Couple()))
 
 type CoupleDraft = Pick<Couple, 'valid' | 'seme' | 'honmei' | 'reason'> & {

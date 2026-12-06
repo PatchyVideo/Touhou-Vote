@@ -92,9 +92,3 @@ const resultTypeMeta = ref([
 </script>
 
 <style lang="postcss" scoped></style>
-
-<route lang="yaml">
-meta:
-  layout: blank
-  navid: summary
-</route>

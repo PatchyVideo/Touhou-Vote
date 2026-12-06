@@ -31,9 +31,6 @@ export default defineConfig({
       screens: {
         '3xl': '1920px',
       },
-      boxShadow: {
-        around: '5px 20px 25px rgba(0, 0, 0, 0.1), -3px -3px 10px rgba(0, 0, 0, 0.1)',
-      },
     },
   },
   plugins: [

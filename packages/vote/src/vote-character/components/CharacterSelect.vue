@@ -28,7 +28,6 @@
       <div v-else-if="!characterHonmeiIsSelected && characterSearchError" class="col-span-full" role="alert">
         {{ characterSearchError }}
       </div>
-      <!-- eslint-disable vue/no-v-html -->
       <div
         v-if="
           !characterList.length && (characterHonmeiIsSelected || (!characterSearchLoading && !characterSearchError))
@@ -40,7 +39,6 @@
             : '没有符合条件的角色QAQ'
         "
       ></div>
-      <!-- eslint-enable vue/no-v-html -->
       <div v-for="item in characterList" v-else :key="item.id" class="candidate-result-card flex flex-row p-1">
         <div class="flex-shrink-0 w-1/3 max-w-32">
           <div class="rounded-xl overflow-hidden aspect-ratio-1/1 border border-accent-color-300">

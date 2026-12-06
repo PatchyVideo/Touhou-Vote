@@ -22,4 +22,3 @@ export class Couple {
     this.reason = reason
   }
 }
-export const couple0 = new Couple()

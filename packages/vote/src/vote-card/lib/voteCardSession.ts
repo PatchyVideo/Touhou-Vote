@@ -31,7 +31,6 @@ export const cardDepartments = reactive<Record<Department, DepartmentState>>({
   music: emptyState(),
   cp: emptyState(),
 })
-export const cardVersion = ref(0)
 export const cardDepartmentVersions = reactive({ role: 0, music: 0, cp: 0 })
 const client = createApollo()
 const contracts = {
@@ -84,11 +83,10 @@ function enrich(department: Department, entries: CardEntry[]): CardEntry[] {
 function publish(department: Department, state: DepartmentState): void {
   if (JSON.stringify(cardDepartments[department]) !== JSON.stringify(state)) {
     cardDepartments[department] = state
-    cardVersion.value++
     cardDepartmentVersions[department]++
   }
 }
-export function loadCardDepartment(department: Department, force = false): Promise<void> {
+function loadCardDepartment(department: Department, force = false): Promise<void> {
   if (pending.has(department) && !force) return pending.get(department)!
   const epoch = generation
   const version = ++versions[department]
@@ -175,7 +173,6 @@ function invalidateSession(): void {
     versions[department]++
     publish(department, emptyState())
   })
-  cardVersion.value++
 }
 watch(
   [voteToken, sessionToken],
@@ -211,7 +208,6 @@ watch(
 )
 function foreground(): void {
   if (document.visibilityState === 'visible') {
-    cardVersion.value++
     void refreshCardSession(true)
   }
 }
