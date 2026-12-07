@@ -66,6 +66,12 @@ $ pnpm vote:dev
 # 构建 & 运行
 $ pnpm vote:build
 $ pnpm vote:serve
+
+# 按需生成构建体积分析报告（仅本地开发生效，产物输出到 packages/vote/stats.html，
+# 不会写入 dist/，线上/CI 构建默认不生成也不部署）
+$ pnpm vote:build:analyze
+# 如需结合其他 mode（如 test）分析，可通过环境变量触发：
+$ ANALYZE=true pnpm vote:build:test
 ```
 
 ### 导航页
