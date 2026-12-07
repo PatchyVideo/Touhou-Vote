@@ -71,11 +71,11 @@
               <div
                 class="px-2 truncate"
                 :class="{
-                  'text-accent-600': item2.displayRank > item2.displayRankLast1,
-                  'text-green-400': item2.displayRank < item2.displayRankLast1,
+                  'text-accent-600': item2.displayRankLast1 > 0 && item2.displayRank > item2.displayRankLast1,
+                  'text-green-400': item2.displayRankLast1 > 0 && item2.displayRank < item2.displayRankLast1,
                 }"
               >
-                {{ item2[item.key] }}
+                {{ comparisonCell(item.key, item2[item.key]) }}
               </div>
             </div>
             <!-- Folder -->
@@ -108,10 +108,10 @@
           <!-- Header -->
           <div
             class="p-1 whitespace-nowrap border-b border-accent-600 flex flex-nowrap justify-between items-center space-x-1"
-            @click="item.sortable && updateSortHeader(item.key)"
+            @click="item.sortKey && updateSortHeader(item.sortKey)"
           >
             <div>{{ item.name }}</div>
-            <div class="cursor-pointer" v-if="item.sortable">
+            <div class="cursor-pointer" v-if="item.sortKey">
               <div
                 v-if="sortHeader.key === item.key"
                 :class="sortHeader.forward ? 'i-uil:sort-amount-down' : 'i-uil:sort-amount-up'"
@@ -125,7 +125,7 @@
               class="py-1 px-3 truncate max-w-30 md:max-w-none border-t border-accent-600"
               :class="{ 'pb-48': lineExpanded[index] }"
             >
-              {{ item2[item.key] }}
+              {{ comparisonCell(item.key, item2[item.key]) }}
             </div>
           </div>
         </div>
@@ -152,7 +152,9 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { gql, useQuery } from '@/composables/graphql'
 import type { Query } from '@/composables/graphql'
-import { toPercentageString, toTimeFormat } from '@/lib/numberFormat'
+import { compareRankingRows, comparisonCell, editionLabel } from '@/lib/rankingComparison'
+import { getAdditionalConstraintString } from '@/lib/decodeAdditionalConstraint'
+import { toTimeFormat } from '@/lib/numberFormat'
 import NProgress from 'nprogress'
 
 const { resultNotComputed, handleResultError } = useResultError()
@@ -184,28 +186,29 @@ type HeaderKey =
   | 'characterType'
   | 'characterOrigin'
   | 'firstAppearance'
+type SortKey = 'voteCount' | 'firstVoteCount' | 'firstVotePercentage'
 interface Header {
   name: string
   key: HeaderKey
-  sortable?: boolean
+  sortKey?: SortKey
 }
 const header: Header[] = [
   { name: '名次', key: 'displayRank' },
-  { name: '第⑩届', key: 'displayRankLast1' },
-  { name: '第⑨届', key: 'displayRankLast2' },
+  { name: editionLabel(voteYear - 1), key: 'displayRankLast1' },
+  { name: editionLabel(voteYear - 2), key: 'displayRankLast2' },
   { name: '角色名', key: 'name' },
-  { name: '票数', key: 'voteCount', sortable: true },
-  { name: '第⑩届', key: 'voteCountLast1' },
-  { name: '第⑨届', key: 'voteCountLast2' },
-  { name: '本命数', key: 'firstVoteCount', sortable: true },
-  { name: '第⑩届', key: 'firstVoteCountLast1' },
-  { name: '第⑨届', key: 'firstVoteCountLast2' },
-  { name: '本命率', key: 'firstVotePercentage', sortable: true },
-  { name: '第⑩届', key: 'firstVotePercentageLast1' },
-  { name: '第⑨届', key: 'firstVotePercentageLast2' },
+  { name: '票数', key: 'voteCount', sortKey: 'voteCount' },
+  { name: editionLabel(voteYear - 1), key: 'voteCountLast1' },
+  { name: editionLabel(voteYear - 2), key: 'voteCountLast2' },
+  { name: '本命数', key: 'firstVoteCount', sortKey: 'firstVoteCount' },
+  { name: editionLabel(voteYear - 1), key: 'firstVoteCountLast1' },
+  { name: editionLabel(voteYear - 2), key: 'firstVoteCountLast2' },
+  { name: '本命率', key: 'firstVotePercentage', sortKey: 'firstVotePercentage' },
+  { name: editionLabel(voteYear - 1), key: 'firstVotePercentageLast1' },
+  { name: editionLabel(voteYear - 2), key: 'firstVotePercentageLast2' },
   { name: '票数占比', key: 'votePercentage' },
-  { name: '第⑩届', key: 'votePercentageLast1' },
-  { name: '第⑨届', key: 'votePercentageLast2' },
+  { name: editionLabel(voteYear - 1), key: 'votePercentageLast1' },
+  { name: editionLabel(voteYear - 2), key: 'votePercentageLast2' },
   { name: '本命占比', key: 'firstPercentage' },
   { name: '日文名', key: 'nameJpn' },
   { name: '所属作品类型', key: 'characterType' },
@@ -226,13 +229,13 @@ const headerWithoutFixed = computed<Header[]>(() =>
   )
 )
 const sortHeader = ref<{
-  key: HeaderKey
+  key: SortKey
   forward: boolean
 }>({
   key: 'voteCount',
   forward: true,
 })
-function updateSortHeader(key: HeaderKey) {
+function updateSortHeader(key: SortKey) {
   if (sortHeader.value.key === key) {
     sortHeader.value.forward = !sortHeader.value.forward
   } else {
@@ -246,157 +249,24 @@ const totalFirstCharacter = ref(-1)
 const totalVotesCharacter = ref(-1)
 const averageVotesPerItemCharacter = ref(-1)
 const medianVotesPerItemCharacter = ref(-1)
-interface ResultCharacter {
-  rank: number
-  displayRank: number
-  displayRankLast1: number
-  displayRankLast2: number
-  name: string
-  voteCount: number
-  voteCountLast1: number
-  voteCountLast2: number
-  firstVoteCount: number
-  firstVoteCountLast1: number
-  firstVoteCountLast2: number
-  firstVotePercentage: string
-  firstVotePercentageLast1: string
-  firstVotePercentageLast2: string
-  votePercentage: number
-  votePercentageLast1: number
-  votePercentageLast2: number
-  firstPercentage: number
-  nameJpn: string
-  characterType: string
-  characterOrigin: string
-  firstAppearance: string
-}
+type ResultCharacter = Pick<Query['queryCharacterRanking']['entries'][number], HeaderKey>
 const resultCharacters = ref<ResultCharacter[]>([])
 const resultCharactersForDisplay = computed<ResultCharacter[]>(() => {
-  return (
-    resultCharacters.value
-      // sort for last2 result
-      .sort((a, b) => {
-        if (sortHeader.value.key === 'voteCount')
-          if (percentageToNumber(b.voteCountLast2) - percentageToNumber(a.voteCountLast2)) {
-            if (sortHeader.value.forward)
-              return percentageToNumber(b.voteCountLast2) - percentageToNumber(a.voteCountLast2)
-            else return percentageToNumber(a.voteCountLast2) - percentageToNumber(b.voteCountLast2)
-          } else {
-            if (sortHeader.value.forward)
-              return percentageToNumber(b.firstVoteCountLast2) - percentageToNumber(a.firstVoteCountLast2)
-            else return percentageToNumber(a.firstVoteCountLast2) - percentageToNumber(b.firstVoteCountLast2)
-          }
-        else if (sortHeader.value.key === 'firstVotePercentage')
-          if (percentageToNumber(b.firstVotePercentageLast2) - percentageToNumber(a.firstVotePercentageLast2)) {
-            if (sortHeader.value.forward)
-              return percentageToNumber(b.firstVotePercentageLast2) - percentageToNumber(a.firstVotePercentageLast2)
-            else return percentageToNumber(a.firstVotePercentageLast2) - percentageToNumber(b.firstVotePercentageLast2)
-          } else {
-            if (sortHeader.value.forward)
-              return percentageToNumber(b.firstVoteCountLast2) - percentageToNumber(a.firstVoteCountLast2)
-            else return percentageToNumber(a.firstVoteCountLast2) - percentageToNumber(b.firstVoteCountLast2)
-          }
-        else {
-          if (sortHeader.value.forward)
-            return percentageToNumber(b.firstVoteCountLast2) - percentageToNumber(a.firstVoteCountLast2)
-          else return percentageToNumber(a.firstVoteCountLast2) - percentageToNumber(b.firstVoteCountLast2)
-        }
-      })
-      .map((item, index, arr) => {
-        let i = index
-        for (i; i >= 0; i--) {
-          if (sortHeader.value.key === 'voteCount') {
-            if (arr[i].voteCountLast2 != item.voteCountLast2) break
-          } else if (sortHeader.value.key === 'firstVotePercentage') {
-            if (arr[i].firstVotePercentageLast2 != item.firstVotePercentageLast2) break
-          } else {
-            if (arr[i].firstVoteCountLast2 != item.firstVoteCountLast2) break
+  const { key, forward } = sortHeader.value
+  return [...resultCharacters.value]
+    .sort((a, b) => compareRankingRows(a, b, key, forward))
+    .filter((item) => item.voteCount <= maxCount.value && item.voteCount >= minCount.value)
+    .filter((item) => {
+      if (keyword.value != '') {
+        for (const item2 of searchRange.value) {
+          if (item[item2].match(new RegExp(keyword.value, 'i'))) {
+            return true
           }
         }
-        item.displayRankLast2 = i + 2
-        return item
-      })
-      // sort for last result
-      .sort((a, b) => {
-        if (sortHeader.value.key === 'voteCount')
-          if (percentageToNumber(b.voteCountLast1) - percentageToNumber(a.voteCountLast1)) {
-            if (sortHeader.value.forward)
-              return percentageToNumber(b.voteCountLast1) - percentageToNumber(a.voteCountLast1)
-            else return percentageToNumber(a.voteCountLast1) - percentageToNumber(b.voteCountLast1)
-          } else {
-            if (sortHeader.value.forward)
-              return percentageToNumber(b.firstVoteCountLast1) - percentageToNumber(a.firstVoteCountLast1)
-            else return percentageToNumber(a.firstVoteCountLast1) - percentageToNumber(b.firstVoteCountLast1)
-          }
-        else if (sortHeader.value.key === 'firstVotePercentage')
-          if (percentageToNumber(b.firstVotePercentageLast1) - percentageToNumber(a.firstVotePercentageLast1)) {
-            if (sortHeader.value.forward)
-              return percentageToNumber(b.firstVotePercentageLast1) - percentageToNumber(a.firstVotePercentageLast1)
-            else return percentageToNumber(a.firstVotePercentageLast1) - percentageToNumber(b.firstVotePercentageLast1)
-          } else {
-            if (sortHeader.value.forward)
-              return percentageToNumber(b.firstVoteCountLast1) - percentageToNumber(a.firstVoteCountLast1)
-            else return percentageToNumber(a.firstVoteCountLast1) - percentageToNumber(b.firstVoteCountLast1)
-          }
-        else {
-          if (sortHeader.value.forward)
-            return percentageToNumber(b.firstVoteCountLast1) - percentageToNumber(a.firstVoteCountLast1)
-          else return percentageToNumber(a.firstVoteCountLast1) - percentageToNumber(b.firstVoteCountLast1)
-        }
-      })
-      .map((item, index, arr) => {
-        let i = index
-        for (i; i >= 0; i--) {
-          if (sortHeader.value.key === 'voteCount') {
-            if (arr[i].voteCountLast1 != item.voteCountLast1) break
-          } else if (sortHeader.value.key === 'firstVotePercentage') {
-            if (arr[i].firstVotePercentageLast1 != item.firstVotePercentageLast1) break
-          } else {
-            if (arr[i].firstVoteCountLast1 != item.firstVoteCountLast1) break
-          }
-        }
-        item.displayRankLast1 = i + 2
-        return item
-      })
-      // sort for this result
-      .sort((a, b) => {
-        if (percentageToNumber(b[sortHeader.value.key]) - percentageToNumber(a[sortHeader.value.key])) {
-          if (sortHeader.value.forward)
-            return percentageToNumber(b[sortHeader.value.key]) - percentageToNumber(a[sortHeader.value.key])
-          else return percentageToNumber(a[sortHeader.value.key]) - percentageToNumber(b[sortHeader.value.key])
-        } else {
-          if (sortHeader.value.forward)
-            return percentageToNumber(b.firstVoteCount) - percentageToNumber(a.firstVoteCount)
-          else return percentageToNumber(a.firstVoteCount) - percentageToNumber(b.firstVoteCount)
-        }
-      })
-      .map((item, index, arr) => {
-        let i = index
-        for (i; i >= 0; i--) {
-          if (arr[i][sortHeader.value.key] != item[sortHeader.value.key]) break
-        }
-        item.displayRank = i + 2
-        return item
-      })
-      .filter((item) => item.voteCount <= maxCount.value && item.voteCount >= minCount.value)
-      .filter((item) => {
-        if (keyword.value != '') {
-          for (const item2 of searchRange.value) {
-            if (item[item2].match(new RegExp(keyword.value, 'i'))) {
-              return true
-            }
-          }
-          return false
-        } else return true
-      })
-  )
+        return false
+      } else return true
+    })
 })
-function percentageToNumber(key: string | number): number {
-  if (typeof key === 'number') return key
-  else {
-    return Number(key.substring(0, key.length - 1)) || 0
-  }
-}
 const lineExpanded = ref<boolean[]>([])
 watch(
   resultCharactersForDisplay.value,
@@ -479,6 +349,8 @@ const {
         entries {
           rank
           displayRank
+          displayRankLast1
+          displayRankLast2
           name
           voteCount
           voteCountLast1
@@ -501,10 +373,13 @@ const {
       }
     }
   `,
-  {
+  () => ({
     voteStart,
     voteYear,
-  },
+    query: Number(route.query.gui ?? 1)
+      ? getAdditionalConstraintString(String(route.query.a || '')) || undefined
+      : String(route.query.q || '') || undefined,
+  }),
   {
     fetchPolicy: 'network-only',
   }
@@ -524,24 +399,10 @@ watchEffect(() => {
       totalVotesCharacter.value = result.value.queryCharacterRanking.global.totalVotes
       averageVotesPerItemCharacter.value = Math.round(result.value.queryCharacterRanking.global.averageVotesPerItem)
       medianVotesPerItemCharacter.value = result.value.queryCharacterRanking.global.medianVotesPerItem
-      // @ts-expect-error entries from JSON.parse are untyped and mutated in-place to display strings
-      resultCharacters.value = JSON.parse(JSON.stringify(result.value.queryCharacterRanking.entries)).map((item) => {
-        item.voteCountLast1 = item.voteCountLast1 < 0 ? '-' : item.voteCountLast1
-        item.voteCountLast2 = item.voteCountLast2 < 0 ? '-' : item.voteCountLast2
-        item.firstVoteCountLast1 = item.firstVoteCountLast1 < 0 ? '-' : item.firstVoteCountLast1
-        item.firstVoteCountLast2 = item.firstVoteCountLast2 < 0 ? '-' : item.firstVoteCountLast2
-        item.firstVotePercentage = toPercentageString(item.firstVotePercentage)
-        item.firstVotePercentageLast1 =
-          item.firstVotePercentageLast1 < 0 ? '-' : toPercentageString(item.firstVotePercentageLast1)
-        item.firstVotePercentageLast2 =
-          item.firstVotePercentageLast2 < 0 ? '-' : toPercentageString(item.firstVotePercentageLast2)
-        item.votePercentage = toPercentageString(item.votePercentage)
-        item.votePercentageLast1 = item.votePercentageLast1 < 0 ? '-' : toPercentageString(item.votePercentageLast1)
-        item.votePercentageLast2 = item.votePercentageLast2 < 0 ? '-' : toPercentageString(item.votePercentageLast2)
-        item.firstPercentage = toPercentageString(item.firstPercentage)
-        item.firstAppearance = toTimeFormat(item.firstAppearance)
-        return item
-      })
+      resultCharacters.value = result.value.queryCharacterRanking.entries.map((item) => ({
+        ...item,
+        firstAppearance: toTimeFormat(item.firstAppearance),
+      }))
     }
   }
 })

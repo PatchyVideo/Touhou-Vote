@@ -13,7 +13,6 @@ import type * as schema from './__generated__/graphql'
 export type { schema }
 export type Query = schema.Query
 export type Mutation = schema.Mutation
-export type Subscription = schema.Subscription
 
 export { gql } from '@apollo/client/core'
 

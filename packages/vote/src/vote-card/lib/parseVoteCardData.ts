@@ -1,5 +1,6 @@
+import { draftKeys } from '../../common/lib/voteDraft'
 import type { Department, ParsedCard, Source } from './types'
-export const draftKeys = { role: 'characters', music: 'musics', cp: 'couples' } as const
+export { draftKeys }
 export function nonemptyId(id: unknown): id is string {
   return typeof id === 'string' && !['', '0', '00000000'].includes(id.trim())
 }

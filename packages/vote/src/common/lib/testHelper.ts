@@ -1,3 +1,4 @@
+import { draftKeys } from '@/common/lib/voteDraft'
 /**
  * 测试环境辅助工具
  *
@@ -241,7 +242,7 @@ export async function setupTestCharacterVotes(honmeiName?: string, otherNames: s
   })
 
   // 保存到 localStorage
-  localStorage.setItem('characters', JSON.stringify(characters.value))
+  localStorage.setItem(draftKeys.role, JSON.stringify(characters.value))
 
   console.log('✅ 角色投票数据设置完成')
 }
@@ -298,7 +299,7 @@ export async function setupTestMusicVotes(honmeiName?: string, otherNames: strin
   })
 
   // 保存到 localStorage
-  localStorage.setItem('musics', JSON.stringify(musics.value))
+  localStorage.setItem(draftKeys.music, JSON.stringify(musics.value))
 
   console.log('✅ 音乐投票数据设置完成')
 }
@@ -385,9 +386,9 @@ export function clearTestUserData() {
   localStorage.removeItem('user')
   localStorage.removeItem('voteToken')
   localStorage.removeItem('sessionToken')
-  localStorage.removeItem('characters')
-  localStorage.removeItem('musics')
-  localStorage.removeItem('couples')
+  localStorage.removeItem(draftKeys.role)
+  localStorage.removeItem(draftKeys.music)
+  localStorage.removeItem(draftKeys.cp)
   localStorage.removeItem('doujins')
   localStorage.removeItem('questionnaireDataLocal')
   localStorage.removeItem('questionnaireDataLocalV2')
@@ -471,7 +472,7 @@ export async function setupTestCoupleVotes(
   })
 
   // 保存到 localStorage
-  localStorage.setItem('couples', JSON.stringify(couples.value))
+  localStorage.setItem(draftKeys.cp, JSON.stringify(couples.value))
 
   console.log('✅ CP投票数据设置完成')
 }
@@ -585,7 +586,7 @@ export function checkTestStatus() {
   console.log('用户名:', user.value.username || '(未设置)')
   console.log('数据源模式:', getDataSourceMode())
 
-  const savedCharacters = JSON.parse(localStorage.getItem('characters') || '[]')
+  const savedCharacters = JSON.parse(localStorage.getItem(draftKeys.role) || '[]')
   const validCharacters = savedCharacters.filter((c: any) => c.id !== '0')
   console.log('角色投票数量:', validCharacters.length)
   if (validCharacters.length > 0) {
@@ -595,7 +596,7 @@ export function checkTestStatus() {
     )
   }
 
-  const savedCouples = JSON.parse(localStorage.getItem('couples') || '[]')
+  const savedCouples = JSON.parse(localStorage.getItem(draftKeys.cp) || '[]')
   const validCouples = savedCouples.filter((c: any) => c.valid)
   console.log('CP投票数量:', validCouples.length)
   if (validCouples.length > 0) {
