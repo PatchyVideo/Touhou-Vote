@@ -129,6 +129,7 @@ packages/result/components.d.ts
 
 # custom
 __generated__
+packages/vote/stats.html
 .idea
 .vercel
 .vs

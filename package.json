@@ -7,6 +7,7 @@
     "vote:dev": "pnpm --filter @touhou-vote/vote run dev",
     "vote:build": "pnpm --filter @touhou-vote/vote run build",
     "vote:build:test": "pnpm --filter @touhou-vote/vote run build --mode test",
+    "vote:build:analyze": "pnpm --filter @touhou-vote/vote run build:analyze",
     "vote:serve": "pnpm --filter @touhou-vote/vote run serve",
     "nav:dev": "pnpm --filter @touhou-vote/navigator run dev",
     "nav:build": "pnpm --filter @touhou-vote/navigator run build",

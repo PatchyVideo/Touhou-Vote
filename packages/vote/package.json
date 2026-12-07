@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:analyze": "vite build --mode analyze",
     "serve": "vite preview",
     "codegen": "graphql-codegen --config ./src/graphql/codegen.yml"
   },
@@ -30,6 +31,7 @@
     "autoprefixer": "^10.4.14",
     "postcss": "^8.4.31",
     "postcss-nested": "^6.0.1",
+    "rollup-plugin-visualizer": "^5.9.0",
     "ts-poet": "^6.4.1",
     "unplugin-icons": "^0.16.1",
     "unplugin-vue-components": "^0.24.1",
