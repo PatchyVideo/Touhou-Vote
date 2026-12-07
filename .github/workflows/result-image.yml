@@ -26,7 +26,6 @@ on:
       - 'docker/**'
       - 'packages/result/**'
       - 'packages/shared/**'
-      - 'packages/result-codegen/**'
   workflow_dispatch:
 
 env:

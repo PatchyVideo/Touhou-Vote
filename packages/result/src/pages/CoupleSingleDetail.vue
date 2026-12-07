@@ -304,7 +304,3 @@ const coupleMeta = ref<
   }[]
 >([])
 </script>
-<route lang="yaml">
-meta:
-  navid: couple
-</route>

@@ -54,7 +54,6 @@ export interface QuestionnaireAnswerDraftV2 {
 }
 
 // Keyed by questionnaire id
-export type QuestionnaireDrafts = Record<number, QuestionnaireAnswerDraftV2>
 
 // Flat submit payload
 export interface QuestionnaireAnswerRowV2 {

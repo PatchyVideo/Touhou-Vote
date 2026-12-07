@@ -26,7 +26,6 @@
       <div v-else-if="!musicHonmeiIsSelected && musicSearchError" class="col-span-full" role="alert">
         {{ musicSearchError }}
       </div>
-      <!-- eslint-disable vue/no-v-html -->
       <div
         v-if="!musicList.length && (musicHonmeiIsSelected || (!musicSearchLoading && !musicSearchError))"
         class="col-span-full text-center py-10"
@@ -36,7 +35,6 @@
             : '没有符合条件的曲目QAQ'
         "
       ></div>
-      <!-- eslint-enable vue/no-v-html -->
       <div v-for="item in musicList" v-else :key="item.id" class="candidate-result-card p-1 flex">
         <div class="flex-shrink-0 w-1/3 max-w-32">
           <div class="rounded-xl aspect-ratio-1/1 overflow-hidden border border-accent-color-300">

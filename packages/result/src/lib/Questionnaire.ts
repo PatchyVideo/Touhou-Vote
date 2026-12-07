@@ -39,7 +39,7 @@ export const allQuestionnaireIDList = computed(() =>
     .map(({ question }) => 'q' + question.code)
 )
 
-export function qIDToID(qID: string): string {
+function qIDToID(qID: string): string {
   return qID.startsWith('q') ? qID.slice(1) : qID
 }
 
@@ -58,7 +58,7 @@ export function getSmallQuestionnaireChineseName(key: string): string {
   return questionnaireIndex.value?.questionnaireByKey.get(key)?.title ?? key
 }
 
-export interface QuestionStatistics {
+interface QuestionStatistics {
   questionId: string
   answersCat: { aid: string; totalVotes: number; maleVotes: number; femaleVotes: number }[]
   totalAnswers: number

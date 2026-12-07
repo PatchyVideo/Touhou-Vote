@@ -46,13 +46,6 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
-    path: '/characterConnect',
-    component: () => import('@/pages/characterConnect.vue'),
-    meta: {
-      navid: 'character',
-    },
-  },
-  {
     path: '/characterReason',
     component: () => import('@/pages/CharacterReason.vue'),
     meta: {
@@ -90,13 +83,6 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/musicSingleDetail',
     component: () => import('@/pages/MusicSingleDetail.vue'),
-    meta: {
-      navid: 'music',
-    },
-  },
-  {
-    path: '/musicConnect',
-    component: () => import('@/pages/MusicConnect.vue'),
     meta: {
       navid: 'music',
     },

@@ -190,7 +190,3 @@ watchEffect(() => {
   }
 })
 </script>
-<route lang="yaml">
-meta:
-  navid: character
-</route>

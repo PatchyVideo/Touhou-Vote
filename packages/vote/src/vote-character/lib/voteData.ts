@@ -3,7 +3,7 @@ import { draftKeys, restoreVoteDraft, toVoteDraft, type VoteDraft } from '@/comm
 import { computed, ref, watch } from 'vue'
 import { Character } from './character'
 import { characterListFromBackend as characterList } from '@/common/lib/voteObjectsDataSource'
-import type { CharacterSubmitQuery } from '@/graphql/__generated__/graphql'
+import type { CharacterSubmit } from '@/graphql/__generated__/graphql'
 
 export const CHARACTERVOTENUM = 8
 
@@ -22,7 +22,7 @@ function setVoteDataCharacters(): void {
   draftRevision.value++
 }
 
-export function updateVoteCharacters(newVoteData: CharacterSubmitQuery[]): void {
+export function updateVoteCharacters(newVoteData: CharacterSubmit[]): void {
   draftRestored = true
   const charactersDataLocal: VoteDraft[] = JSON.parse(localStorage.getItem(draftKeys.role) || '[]')
   if (JSON.stringify(charactersDataLocal) != '[]') {

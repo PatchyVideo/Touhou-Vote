@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { nextTick } from 'vue'
+import * as source from '../../../common/lib/voteObjectsDataSource'
+import * as roleFilters from '../../../vote-character/lib/workList'
+import * as musicFilters from '../../../vote-music/lib/albumList'
+import * as filters from '../workList'
 
 function voteObjects(workId: number, name: string, type: string, label: string) {
   return {
@@ -29,15 +33,6 @@ function voteObjects(workId: number, name: string, type: string, label: string) 
 }
 
 test('character and CP filters use character metadata, apply immediately and remain independent', async (t) => {
-  const previousStorage = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage')
-  Object.defineProperty(globalThis, 'sessionStorage', {
-    configurable: true,
-    value: { removeItem: () => undefined },
-  })
-  t.after(() => {
-    if (previousStorage) Object.defineProperty(globalThis, 'sessionStorage', previousStorage)
-    else Reflect.deleteProperty(globalThis, 'sessionStorage')
-  })
   t.mock.method(
     globalThis,
     'fetch',
@@ -50,9 +45,6 @@ test('character and CP filters use character metadata, apply immediately and rem
         )
       )
   )
-  const source = await import('../../../common/lib/voteObjectsDataSource')
-  const filters = await import('../workList')
-  const roleFilters = await import('../../../vote-character/lib/workList')
   await source.loadVoteObjects()
   await nextTick()
 
@@ -68,6 +60,5 @@ test('character and CP filters use character metadata, apply immediately and rem
   assert.deepEqual(roleFilters.worksListAfterFilter.value, [{ name: '后端新增作品', value: 'new' }])
   filters.resetFilter()
   assert.deepEqual(filters.worksListAfterFilter.value, [{ name: '后端新增作品', value: 'new' }])
-  const musicFilters = await import('../../../vote-music/lib/albumList')
   assert.deepEqual(musicFilters.albumsListAfterFilter.value, [{ name: '仅音乐作品', value: 'CD' }])
 })

@@ -1,21 +1,16 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { inject, provide } from 'vue'
+import { provide } from 'vue'
 import type { NormalizedCacheObject } from '@apollo/client/core'
 import { ApolloClient, HttpLink, InMemoryCache, disableFragmentWarnings, from } from '@apollo/client/core'
-import { mergeDeep } from '@apollo/client/utilities'
-import RawObjectID from 'bson-objectid'
 import { DefaultApolloClient, useQuery as vUseQuery } from '@vue/apollo-composable'
 import { logErrorMessages } from '@vue/apollo-util'
 
 import { API_PREFIX } from '@/common/lib/apiPrefix'
 import scalarTypePolicies from './__generated__/typePolicies'
-import generatedIntrospection from './__generated__/graphql.fragment'
 
 import type * as schema from './__generated__/graphql'
 export type { schema }
 export type Query = schema.Query
 export type Mutation = schema.Mutation
-export type Subscription = schema.Subscription
 
 export { gql } from '@apollo/client/core'
 
@@ -23,12 +18,6 @@ export { gql } from '@apollo/client/core'
 export * from '@vue/apollo-composable'
 
 disableFragmentWarnings()
-
-export class ObjectID extends RawObjectID {
-  toJSON() {
-    return this.toHexString()
-  }
-}
 
 export function createApollo(): ApolloClient<NormalizedCacheObject> {
   const link = from([
@@ -39,8 +28,7 @@ export function createApollo(): ApolloClient<NormalizedCacheObject> {
     }),
   ])
   const cache = new InMemoryCache({
-    possibleTypes: generatedIntrospection.possibleTypes,
-    typePolicies: mergeDeep(scalarTypePolicies, {}),
+    typePolicies: scalarTypePolicies,
   })
   const client = new ApolloClient({
     link,
@@ -51,16 +39,6 @@ export function createApollo(): ApolloClient<NormalizedCacheObject> {
 
 export function provideClient(client: ApolloClient<NormalizedCacheObject>): void {
   provide(DefaultApolloClient, client)
-}
-
-export function injectClient(): ApolloClient<NormalizedCacheObject> {
-  const client = inject<ApolloClient<NormalizedCacheObject>>(DefaultApolloClient)
-  return client || createApollo()
-}
-
-export function useApollo(): ApolloClient<NormalizedCacheObject> {
-  const client = injectClient()
-  return client
 }
 
 // eslint-disable-next-line import/export

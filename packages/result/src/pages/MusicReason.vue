@@ -133,7 +133,3 @@ watchEffect(() => {
 })
 onError(handleResultError)
 </script>
-<route lang="yaml">
-meta:
-  navid: music
-</route>

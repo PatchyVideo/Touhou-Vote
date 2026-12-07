@@ -311,7 +311,3 @@ queryRankingError(handleResultError)
   @apply opacity-0;
 }
 </style>
-<route lang="yaml">
-meta:
-  navid: character
-</route>

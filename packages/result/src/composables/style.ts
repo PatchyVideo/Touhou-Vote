@@ -1,6 +1,6 @@
 import type { Ref } from 'vue'
 
-export const screens = {
+const screens = {
   sm: '576px',
   md: '720px',
   lg: '992px',

@@ -3,7 +3,7 @@ import { draftKeys, restoreVoteDraft, toVoteDraft, type VoteDraft } from '@/comm
 import { computed, ref, watch } from 'vue'
 import { Music } from '@/vote-music/lib/music'
 import { musicListFromBackend as musicList } from '@/common/lib/voteObjectsDataSource'
-import type { MusicSubmitQuery } from '@/graphql/__generated__/graphql'
+import type { MusicSubmit } from '@/graphql/__generated__/graphql'
 
 export const MUSICVOTENUM = 12
 
@@ -21,7 +21,7 @@ function setVoteDataMusics(): void {
   draftRevision.value++
 }
 
-export function updateVoteMusics(newVoteData: MusicSubmitQuery[]): void {
+export function updateVoteMusics(newVoteData: MusicSubmit[]): void {
   draftRestored = true
   const musicsDataLocal: VoteDraft[] = JSON.parse(localStorage.getItem(draftKeys.music) || '[]')
   if (JSON.stringify(musicsDataLocal) != '[]') {

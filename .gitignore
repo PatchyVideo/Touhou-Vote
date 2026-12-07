@@ -123,17 +123,13 @@ dist
 .yarn/install-state.gz
 .pnp.*
 
-# GraphQL codegen generated files
-packages/result/src/composables/graphql/__generated__/
-
 # Vite plugin auto-generated type declarations
 packages/result/auto-imports.d.ts
 packages/result/components.d.ts
-packages/navigator/auto-imports.d.ts
-packages/navigator/components.d.ts
 
 # custom
 __generated__
+packages/vote/stats.html
 .idea
 .vercel
 .vs
@@ -157,3 +153,6 @@ AGENTS.md
 # DSH 临时分析产物
 .dsh-tmp/
 tmp/
+
+# Local Claude settings
+.claude/settings.local.json

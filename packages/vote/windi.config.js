@@ -16,7 +16,6 @@ export default defineConfig({
   extract: {
     include: ['src/**/*.{html,vue,ts,tsx,js,jsx,css}'],
   },
-  darkMode: 'class',
   theme: {
     extend: {
       colors: {
@@ -31,9 +30,6 @@ export default defineConfig({
       },
       screens: {
         '3xl': '1920px',
-      },
-      boxShadow: {
-        around: '5px 20px 25px rgba(0, 0, 0, 0.1), -3px -3px 10px rgba(0, 0, 0, 0.1)',
       },
     },
   },

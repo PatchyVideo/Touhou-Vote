@@ -56,21 +56,6 @@
                 user.password ? '修改' : '去设置'
               }}</label>
             </div>
-            <!-- <div class="p-3 flex items-center justify-between">
-              <div>账号绑定:</div>
-              <div class="flex">
-                <div class="filter grayscale rounded-full shadow p-0.5 mx-2 border-3 border-accent-color-300">
-                  <img class="w-6 h-6 cursor-pointer" src="https://static.thwiki.cc/favicon.png" title="THBWiki 账户" />
-                </div>
-                <div class="rounded-full shadow p-0.5 mx-2 border-3 border-accent-color-300">
-                  <img
-                    class="w-5 h-6 cursor-pointer mx-0.5"
-                    src="@/common/assets/logoPatchyVideo.png"
-                    title="PatchyVideo 账户"
-                  />
-                </div>
-              </div>
-            </div> -->
           </div>
         </div>
         <button

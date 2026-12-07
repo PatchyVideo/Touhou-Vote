@@ -14,7 +14,7 @@
  * static.thwiki.cc 自带 Access-Control-Allow-Origin: *，无需代理即可被 html2canvas
  * 读取；dev 下沿用既有的 /thwiki-assets 代理，省掉一次 308 跳转。
  *
- * 注意本文件只服务导图；页面上普通 <img> 的展示走 assetUrl.ts，仍直连 CDN。
+ * 注意本文件只服务导图；页面上普通 <img> 仍直连 CDN。
  */
 
 const ASSET_PROXY_PREFIX = '/th-assets'

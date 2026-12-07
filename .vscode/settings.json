@@ -2,7 +2,7 @@
   "volar.tsPlugin": false,
   "windicss.enableCodeFolding": false,
   "typescript.tsdk": "./node_modules/typescript/lib",
-  "conventionalCommits.scopes": ["vote", "nav", "result", "resgen"],
+  "conventionalCommits.scopes": ["vote", "nav", "result"],
   "files.associations": {
     "*.css": "postcss"
   }

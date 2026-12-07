@@ -4,17 +4,16 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:analyze": "vite build --mode analyze",
     "serve": "vite preview",
-    "codegen": "node ./scripts/codegen.js"
+    "codegen": "graphql-codegen --config ./src/graphql/codegen.yml"
   },
   "dependencies": {
     "@apollo/client": "^3.11.8",
     "@touhou-vote/shared": "workspace:*",
     "@vue/apollo-composable": "4.0.0-beta.4",
     "@vue/apollo-util": "4.0.0-beta.4",
-    "@vueuse/components": "^10.0.2",
     "@vueuse/core": "^10.0.2",
-    "bson-objectid": "^2.0.4",
     "graphql": "^16.9.0",
     "html2canvas": "^1.4.1",
     "nprogress": "1.0.0-1",
@@ -24,18 +23,13 @@
   },
   "devDependencies": {
     "@graphql-codegen/cli": "^3.3.0",
-    "@graphql-codegen/fragment-matcher": "^4.0.1",
-    "@graphql-codegen/schema-ast": "^3.0.1",
     "@graphql-codegen/typescript": "^3.0.3",
     "@iconify-json/uil": "^1.1.8",
-    "@rollup/plugin-yaml": "^4.0.1",
     "@types/nprogress": "^0.2.0",
     "@vitejs/plugin-vue": "^4.1.0",
     "@windicss/plugin-animations": "^1.0.9",
     "autoprefixer": "^10.4.14",
     "postcss": "^8.4.31",
-    "postcss-import": "^15.1.0",
-    "postcss-mixins": "^9.0.4",
     "postcss-nested": "^6.0.1",
     "rollup-plugin-visualizer": "^5.9.0",
     "ts-poet": "^6.4.1",

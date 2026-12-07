@@ -177,7 +177,3 @@ watchEffect(() => {
   }
 })
 </script>
-<route lang="yaml">
-meta:
-  navid: music
-</route>

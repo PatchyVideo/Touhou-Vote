@@ -7,19 +7,19 @@ import type {
   QuestionnaireQuestionV2,
 } from '@touhou-vote/shared/data/questionnaireV2'
 
-export interface QuestionnaireRuntimeOptionV2 extends QuestionnaireOptionV2 {
+interface QuestionnaireRuntimeOptionV2 extends QuestionnaireOptionV2 {
   available: boolean
   selected: boolean
 }
 
-export interface QuestionnaireRuntimeQuestionV2 extends QuestionnaireQuestionV2 {
+interface QuestionnaireRuntimeQuestionV2 extends QuestionnaireQuestionV2 {
   options: QuestionnaireRuntimeOptionV2[]
   selectedOptionIds: number[]
   input: string
   done: boolean
 }
 
-export interface QuestionnaireRuntimeGroupV2 extends QuestionnaireGroupV2 {
+interface QuestionnaireRuntimeGroupV2 extends QuestionnaireGroupV2 {
   visible: boolean
   triggerQuestionIds: number[]
   activeQuestionId: number | null
@@ -336,14 +336,6 @@ export function parseQuestionnaireRuntimeV2(
     answeredCount,
     done: visibleGroups.length > 0 && visibleGroups.length === answeredCount,
   }
-}
-
-export function getRuntimeGroupByIdV2(runtime: QuestionnaireRuntimeV2, groupId: number) {
-  return runtime.groups.find((group) => group.id === groupId) ?? null
-}
-
-export function getRuntimeQuestionByIndexV2(runtime: QuestionnaireRuntimeV2, questionIndex: number) {
-  return runtime.visibleGroups[questionIndex] ?? null
 }
 
 export function setQuestionInputV2(

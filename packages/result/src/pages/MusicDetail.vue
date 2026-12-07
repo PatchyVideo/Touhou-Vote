@@ -138,7 +138,7 @@
   <!-- Advanced Search -->
   <div
     v-if="!resultNotComputed"
-    class="z-49 shadow fixed bottom-10 right-5 bg-gray-50 cursor-pointer p-2 transition-opacity rounded-full dark:bg-gray-800"
+    class="z-49 shadow fixed bottom-10 right-5 bg-gray-50 cursor-pointer p-2 transition-opacity rounded-full"
     title="筛选"
     @click="openSearch()"
   >
@@ -560,7 +560,3 @@ function openSearch() {
   search.value = true
 }
 </script>
-<route lang="yaml">
-meta:
-  navid: music
-</route>

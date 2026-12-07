@@ -2,15 +2,7 @@ import { draftKeys } from '@/common/lib/voteDraft'
 /**
  * 测试环境辅助工具
  *
- * 注意：仅用于开发和测试环境，生产环境不要使用
- *
- * 使用方式：
- * 1. 在浏览器控制台中调用 setupTestUser()
- * 2. 或者直接访问 /test 页面使用测试工具
- *
- * 新增功能：
- * - 支持设置数据源模式（localStorage / GraphQL / auto）
- * - 通过 setDataSourceMode() 控制数据获取方式
+ * 在开发环境的浏览器控制台中调用 window.testHelper。
  */
 
 import {
@@ -24,8 +16,7 @@ import {
   voteToken,
 } from '@/home/lib/user'
 import { reloadWithBootstrap } from '@/main/lib/appBootstrap'
-import type { Voter } from '@/graphql/__generated__/graphql'
-import { voteYear } from '@/common/lib/voteYear'
+import type { VoterFe as Voter } from '@/graphql/__generated__/graphql'
 import { CHARACTERVOTENUM, characters } from '@/vote-character/lib/voteData'
 import { characterList } from '@/vote-character/lib/characterList'
 import { Character } from '@/vote-character/lib/character'
@@ -35,7 +26,6 @@ import { MUSICVOTENUM, musics } from '@/vote-music/lib/voteData'
 import { Music } from '@/vote-music/lib/music'
 import { musicList } from '@/vote-music/lib/musicList'
 import { loadVoteObjects, voteObjectsError } from '@/common/lib/voteObjectsDataSource'
-import { type DataSourceMode, getDataSourceMode, setDataSourceMode } from './voteDataSource'
 
 const TEST_LOGIN_SNAPSHOT_KEY = 'thvote_test_login_snapshot'
 
@@ -127,7 +117,7 @@ function readLoginSnapshot(): TestLoginSnapshot {
 }
 
 /** 将当前真实登录结果保存为开发测试快照。 */
-export function saveLoginTokens(): TestLoginSnapshotSummary {
+function saveLoginTokens(): TestLoginSnapshotSummary {
   const rawUser = localStorage.getItem('user')
   const storedVoteToken = localStorage.getItem('voteToken')
   const storedSessionToken = localStorage.getItem('sessionToken')
@@ -144,13 +134,13 @@ export function saveLoginTokens(): TestLoginSnapshotSummary {
   }
   localStorage.setItem(TEST_LOGIN_SNAPSHOT_KEY, JSON.stringify(snapshot))
 
-  const summary = { username: storedUser.username, savedAt: snapshot.savedAt }
+  const summary = { username: storedUser.username ?? null, savedAt: snapshot.savedAt }
   console.log('✅ 测试登录 token 已保存', summary)
   return summary
 }
 
 /** 恢复登录输入状态并 reload，后续请求由应用启动逻辑自动触发。 */
-export async function loginWithSavedTokens(): Promise<void> {
+async function loginWithSavedTokens(): Promise<void> {
   const snapshot = readLoginSnapshot()
   await reloadWithBootstrap(() => {
     deleteUserData()
@@ -163,7 +153,7 @@ export async function loginWithSavedTokens(): Promise<void> {
 }
 
 /** 幂等删除已保存的开发测试登录快照。 */
-export function clearSavedLoginTokens(): void {
+function clearSavedLoginTokens(): void {
   const snapshotExisted = localStorage.getItem(TEST_LOGIN_SNAPSHOT_KEY) !== null
   localStorage.removeItem(TEST_LOGIN_SNAPSHOT_KEY)
   console.log(snapshotExisted ? '✅ 已清除测试登录 token' : 'ℹ️ 没有需要清除的测试登录 token')
@@ -172,7 +162,7 @@ export function clearSavedLoginTokens(): void {
 /**
  * 模拟登录用户
  */
-export function setupTestUser() {
+function setupTestUser() {
   console.log('🔧 设置测试用户...')
 
   // 启用开发模式以绕过后端验证
@@ -214,7 +204,7 @@ export function setupTestUser() {
  * @param honmeiName 本命角色名称（中文名或日文原名，子串匹配）
  * @param otherNames 其他角色名称数组
  */
-export async function setupTestCharacterVotes(honmeiName?: string, otherNames: string[] = []) {
+async function setupTestCharacterVotes(honmeiName?: string, otherNames: string[] = []) {
   console.log('🔧 设置测试角色投票数据...')
   await ensureVoteObjects()
 
@@ -250,7 +240,7 @@ export async function setupTestCharacterVotes(honmeiName?: string, otherNames: s
 /**
  * 快速设置常见角色投票数据
  */
-export async function setupQuickTestVotes() {
+async function setupQuickTestVotes() {
   console.log('🔧 设置快速角色测试数据...')
 
   // 模拟登录
@@ -272,7 +262,7 @@ export async function setupQuickTestVotes() {
  * @param honmeiName 本命音乐名称
  * @param otherNames 其他音乐名称数组
  */
-export async function setupTestMusicVotes(honmeiName?: string, otherNames: string[] = []) {
+async function setupTestMusicVotes(honmeiName?: string, otherNames: string[] = []) {
   console.log('🔧 设置测试音乐投票数据...')
   await ensureVoteObjects()
 
@@ -307,7 +297,7 @@ export async function setupTestMusicVotes(honmeiName?: string, otherNames: strin
 /**
  * 一键设置角色 + CP + 音乐三份投票数据。
  */
-export async function setupAllTestVotes() {
+async function setupAllTestVotes() {
   console.log('🔧 设置完整测试数据（角色 + CP + 音乐）...')
 
   // 模拟登录
@@ -359,7 +349,7 @@ export async function setupAllTestVotes() {
 /**
  * 获取可用的角色列表（用于测试）
  */
-export async function getAvailableCharacters() {
+async function getAvailableCharacters() {
   await ensureVoteObjects()
   const commonCharacters = characterList.value
     .filter((c) => c.name.includes('灵梦') || c.name.includes('魔理沙') || c.name.includes('琪露诺'))
@@ -376,7 +366,7 @@ export async function getAvailableCharacters() {
 /**
  * 清理所有测试数据
  */
-export function clearTestUserData() {
+function clearTestUserData() {
   console.log('🧹 清理测试数据...')
 
   // 禁用开发模式
@@ -390,10 +380,7 @@ export function clearTestUserData() {
   localStorage.removeItem(draftKeys.music)
   localStorage.removeItem(draftKeys.cp)
   localStorage.removeItem('doujins')
-  localStorage.removeItem('questionnaireDataLocal')
   localStorage.removeItem('questionnaireDataLocalV2')
-  sessionStorage.removeItem(`voteObjectsCharacters:${voteYear}`)
-  sessionStorage.removeItem(`voteObjectsMusic:${voteYear}`)
 
   // 重置状态
   user.value = createDefaultVoter()
@@ -408,7 +395,7 @@ export function clearTestUserData() {
  * @param honmeiCouples 本命CP配置数组 [{names: ['角色1', '角色2'], active: '角色1', reason: '理由'}]
  * @param otherCouples 其他CP配置数组
  */
-export async function setupTestCoupleVotes(
+async function setupTestCoupleVotes(
   honmeiCouples: Array<{ names: string[]; active?: string; reason?: string }> = [],
   otherCouples: Array<{ names: string[]; active?: string; reason?: string }> = []
 ) {
@@ -480,7 +467,7 @@ export async function setupTestCoupleVotes(
 /**
  * 快速设置常见CP投票数据
  */
-export async function setupQuickTestCoupleVotes() {
+async function setupQuickTestCoupleVotes() {
   console.log('🔧 设置快速CP测试数据...')
 
   // 模拟登录
@@ -523,7 +510,7 @@ export async function setupQuickTestCoupleVotes() {
 /**
  * 快速设置常见音乐投票数据
  */
-export async function setupQuickTestMusicVotes() {
+async function setupQuickTestMusicVotes() {
   console.log('🔧 设置快速音乐测试数据...')
 
   // 模拟登录
@@ -539,7 +526,7 @@ export async function setupQuickTestMusicVotes() {
 /**
  * 获取可用的音乐列表（用于测试）
  */
-export async function getAvailableMusics() {
+async function getAvailableMusics() {
   await ensureVoteObjects()
   const commonMusics = musicList.value
     .filter((m) => m.name.includes('红魔') || m.name.includes('樱花') || m.name.includes('月'))
@@ -556,7 +543,7 @@ export async function getAvailableMusics() {
 /**
  * 获取可用的CP组合示例（用于测试）
  */
-export function getAvailableCoupleExamples() {
+function getAvailableCoupleExamples() {
   const examples = [
     { names: ['博丽灵梦', '雾雨魔理沙'], desc: '红白组' },
     { names: ['琪露诺', '大妖精'], desc: '冰精组' },
@@ -579,12 +566,11 @@ export function getAvailableCoupleExamples() {
 /**
  * 检查当前登录状态
  */
-export function checkTestStatus() {
+function checkTestStatus() {
   console.log('📊 当前测试状态:')
   console.log('登录状态:', isLogin.value ? '✅ 已登录' : '❌ 未登录')
   console.log('Token:', voteToken.value || '(空)')
   console.log('用户名:', user.value.username || '(未设置)')
-  console.log('数据源模式:', getDataSourceMode())
 
   const savedCharacters = JSON.parse(localStorage.getItem(draftKeys.role) || '[]')
   const validCharacters = savedCharacters.filter((c: any) => c.id !== '0')
@@ -612,24 +598,6 @@ export function checkTestStatus() {
   }
 }
 
-/**
- * 设置数据源模式
- * @param mode 'local' - 使用本地存储 | 'graphql' - 使用 GraphQL | 'auto' - 自动选择
- */
-export function setTestDataSourceMode(mode: DataSourceMode) {
-  setDataSourceMode(mode)
-  console.log(`✅ 数据源模式已设置为: ${mode}`)
-}
-
-/**
- * 获取当前数据源模式
- */
-export function getTestDataSourceMode(): DataSourceMode {
-  const mode = getDataSourceMode()
-  console.log(`当前数据源模式: ${mode}`)
-  return mode
-}
-
 // 在控制台暴露全局函数（仅在开发环境）
 if (import.meta.env.DEV) {
   ;(window as any).testHelper = {
@@ -649,8 +617,6 @@ if (import.meta.env.DEV) {
     clearSavedLoginTokens,
     clearTestUserData,
     checkTestStatus,
-    setDataSourceMode: setTestDataSourceMode,
-    getDataSourceMode: getTestDataSourceMode,
   }
 
   console.log(`

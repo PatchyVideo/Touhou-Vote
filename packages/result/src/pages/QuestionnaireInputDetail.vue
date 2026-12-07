@@ -150,7 +150,3 @@ function handleAnswersError(error: unknown) {
 }
 onError(handleAnswersError)
 </script>
-<route lang="yaml">
-meta:
-  navid: questionnaire
-</route>

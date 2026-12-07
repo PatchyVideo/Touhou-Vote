@@ -343,17 +343,6 @@ const TabList = [
     buttonFunction: () => IsQuestionnaireAllDone.value && gotoDoujinSystem(),
     component: VoteDoujinDp,
   },
-  // {
-  //   value: 'doujin',
-  //   title: '查看往届数据',
-  //   icon: '@/home/assets/DefaultAvatar.jpg',
-  //   desc: '回顾过去的投票！',
-  //   complete: () => false,
-  //   buttonDisabled: () => false,
-  //   buttonText: () => '查看数据',
-  //   buttonFunction: () => {},
-  //   component: VotePastDp,
-  // },
 ]
 
 /* User lists Operation */

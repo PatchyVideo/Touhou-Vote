@@ -1,7 +1,6 @@
 import path from 'path'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import pages from 'vite-plugin-pages'
 import layouts from 'vite-plugin-vue-layouts'
 import components from 'unplugin-vue-components/vite'
 import autoImport from 'unplugin-auto-import/vite'
@@ -10,7 +9,7 @@ import unocss from 'unocss/vite'
 export default defineConfig({
   optimizeDeps: {
     include: ['@apollo/client/core', '@apollo/client/utilities'],
-    exclude: ['@apollo/client', '@touhou-vote/result-codegen', '@touhou-vote/shared'],
+    exclude: ['@apollo/client', '@touhou-vote/shared'],
   },
   resolve: {
     alias: {
@@ -19,8 +18,6 @@ export default defineConfig({
   },
   plugins: [
     vue(),
-    // https://github.com/hannoeru/vite-plugin-pages
-    pages(),
     // https://github.com/JohnCampionJr/vite-plugin-vue-layouts
     layouts(),
     // https://github.com/antfu/unplugin-auto-import

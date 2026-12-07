@@ -18,7 +18,6 @@ import { createApollo, gql } from '@/graphql'
 import { type SubmissionState, aggregateSubmissionState, resolveSubmissionState } from '@/common/lib/submissionState'
 
 const LOCALSTORAGE_KEY = 'questionnaireDataLocalV2'
-const SESSIONSTORAGE_KEY = 'questionnaireStructureV2'
 const STRUCTURE_URL = `${API_PREFIX}/questionnaire/structure`
 
 // ---------------- 结构 ----------------
@@ -28,7 +27,7 @@ export const structureError = ref<string | null>(null)
 
 let resolveStructureReady: (() => void) | null = null
 // 成功 / 缓存命中 / 出错 都会 resolve,绝不挂起守卫。
-export const structureReady: Promise<void> = new Promise((resolve) => {
+const structureReady: Promise<void> = new Promise((resolve) => {
   resolveStructureReady = resolve
 })
 let structureReadyResolved = false
@@ -50,7 +49,6 @@ export function loadQuestionnaireStructure(force = false): Promise<void> {
     structureLoading.value = true
     structureError.value = null
     try {
-      sessionStorage.removeItem(SESSIONSTORAGE_KEY)
       const json = await fetchQuestionnaireStructure(STRUCTURE_URL)
       questionnaires.value = json.questionnaires
       ensureAnswerState()
@@ -72,8 +70,8 @@ export function loadQuestionnaireStructure(force = false): Promise<void> {
 }
 
 // ---------------- 答案状态 ----------------
-// undefined 是旧缓存，null 是已同步的答案，字符串是未提交修改的版本。
-type LocalDraft = QuestionnaireAnswerDraftV2 & { editRevision?: string | null }
+// null 表示已同步的答案，字符串表示未提交修改的版本。
+type LocalDraft = QuestionnaireAnswerDraftV2 & { editRevision: string | null }
 type LocalDrafts = Record<number, LocalDraft>
 export const drafts = ref<LocalDrafts>({})
 const submittedDrafts = ref<LocalDrafts>({})
@@ -102,7 +100,7 @@ function reconcileDraft(definition: QuestionnaireDefinitionV2, draft: LocalDraft
   }
 }
 
-export function ensureAnswerState(): void {
+function ensureAnswerState(): void {
   if (!questionnaires.value.length) return
   const fromLocal = loadDraftsFromLocalStorage()
   for (const questionnaire of questionnaires.value) {
@@ -114,7 +112,7 @@ export function ensureAnswerState(): void {
 }
 
 // ---------------- 运行时(复用 parser) ----------------
-export const runtimeById = computed<Record<number, QuestionnaireRuntimeV2 | null>>(() => {
+const runtimeById = computed<Record<number, QuestionnaireRuntimeV2 | null>>(() => {
   const result: Record<number, QuestionnaireRuntimeV2 | null> = {}
   for (const questionnaire of questionnaires.value) {
     const draft = drafts.value[questionnaire.id]
@@ -162,10 +160,6 @@ export function setInput(questionnaireId: number, groupId: number, input: string
 }
 
 // ---------------- 完成判定(仅本地预判,权威以后端为准) ----------------
-export function isQuestionnaireDoneV2(questionnaireId: number): boolean {
-  return getRuntime(questionnaireId)?.done ?? false
-}
-
 // 整体预判：全部必填完成，并至少完成一份 extra 选填问卷。
 export const isQuestionnaireAllDoneV2 = computed<boolean>(() => {
   const completed = new Set(questionnaires.value.filter((q) => getRuntime(q.id)?.done).map((q) => q.id))
@@ -236,11 +230,11 @@ export const questionnaireKeyToNameV2 = computed<
 >(() => questionnaires.value.map((q) => ({ questionnaireId: q.id, key: q.key, name: q.title, category: q.category })))
 
 // ---------------- 持久化 ----------------
-export function persistDrafts(): void {
+function persistDrafts(): void {
   localStorage.setItem(LOCALSTORAGE_KEY, JSON.stringify(drafts.value))
 }
 
-export function loadDraftsFromLocalStorage(): LocalDrafts | null {
+function loadDraftsFromLocalStorage(): LocalDrafts | null {
   const raw = localStorage.getItem(LOCALSTORAGE_KEY)
   if (!raw) return null
   try {
@@ -258,7 +252,6 @@ export function loadDraftsFromLocalStorage(): LocalDrafts | null {
 export function clearQuestionnaireV2LocalData(): void {
   draftSession++
   localStorage.removeItem(LOCALSTORAGE_KEY)
-  sessionStorage.removeItem(SESSIONSTORAGE_KEY)
   drafts.value = {}
   submittedDrafts.value = {}
   submittedKnown.value = false
@@ -368,12 +361,7 @@ function applyPaperRows(rows: unknown[]): void {
     const saved = restored[id]
     const local = drafts.value[id]
     if (!saved || !local || typeof local.editRevision === 'string') continue
-    // 旧缓存没有编辑版本。存在差异时保留本地答案，以免升级时丢失草稿。
-    if (local.editRevision === undefined && JSON.stringify(local.groups) !== JSON.stringify(saved.groups)) {
-      local.editRevision = newEditRevision()
-    } else {
-      drafts.value[id] = { ...saved, editRevision: null }
-    }
+    drafts.value[id] = { ...saved, editRevision: null }
   }
 }
 

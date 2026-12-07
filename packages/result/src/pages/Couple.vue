@@ -109,8 +109,3 @@ watchEffect(() => {
 })
 queryRankingError(handleResultError)
 </script>
-
-<route lang="yaml">
-meta:
-  navid: couple
-</route>

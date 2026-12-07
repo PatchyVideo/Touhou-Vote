@@ -23,14 +23,9 @@ export default defineConfig({
         800: '#4A317B',
         900: '#312052',
       },
-      subaccent: '#3A3531',
-      textaccent: '#CEBEAD',
     },
     screens: {
       '3xl': '1920px',
-    },
-    boxShadow: {
-      around: '5px 20px 25px rgba(0, 0, 0, 0.1), -3px -3px 10px rgba(0, 0, 0, 0.1)',
     },
   },
 })
