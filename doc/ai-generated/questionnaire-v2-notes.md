@@ -30,9 +30,13 @@
 - `selectedOptionIds`
 - `input`
 
-`buildAnswerStatePayload()` 遍历当前定义中的问卷与题组，输出扁平答案行。
-每行包含 `questionnaireId` 及上述题组字段，直接作为 `submitPaperV2(voteToken, answers)` 的 `answers`。
+`preparePaperSubmission()` 遍历当前定义中的问卷与题组，输出扁平答案行。
+每行包含 `questionnaireId` 及上述题组字段，直接作为 `submitPaperV2` 的 `answers`。
 页面提交的是这份全量答案数组，未走 `v2 -> 旧 paperJson` 转换。合法部分答案也能保存；`submitPaperV2` 成功表示快照已保存，不表示整套已完成。
+
+`submitPaperV2` 的可选参数与 `voteToken`、`answers` 同级，不写入答案或草稿。问卷页进入时启动 `paper` 计时，页内切题、切换问卷和继续编辑沿用同一起点。每次确认提交时读取 `deviceId`、`fillDurationMs`（毫秒）和 `clientEnv`（`getClientEnv()` 返回的 `{tz, screen, lang}` JSON 字符串或 `null`），User-Agent 由后端从请求头补入。
+
+参数类型使用 `schema.Mutation_SubmitPaperV2Args`。从本地后端 `schema.as_str()` 导出 SDL 后，运行 `GRAPHQL_SCHEMA_URL=/path/to/schema.graphql pnpm vote:codegen` 更新生成类型。生成目录由 Git 忽略。
 
 `getPaperV2` 返回 snake_case 行：`questionnaire_id`、`group_id`、`active_question_id`、`selected_option_ids`、`input_text`。
 状态模块将这些行映射到现有题组，重新归一化并写回草稿。
