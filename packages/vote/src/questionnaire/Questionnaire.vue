@@ -148,11 +148,15 @@ import QuestionnairePrivacyNotice from '@/questionnaire/components/Questionnaire
 import VoteMessageBox from '@/common/components/VoteMessageBox.vue'
 import BackToHome from '@/common/components/BackToHome.vue'
 import { setSiteTitle } from '@/common/lib/setSiteTitle'
+import type { Mutation, schema } from '@/graphql'
 import { gql, useMutation } from '@/graphql'
 import { voteToken } from '@/home/lib/user'
 import { screenSizes } from '@/tailwindcss'
 import { popConfirmText, popMessageText } from '@/common/lib/popMessage'
-import { startFillTimer } from '@/common/lib/fillTimer'
+import { getDeviceId } from '@/common/lib/deviceId'
+import { getClientEnv } from '@/common/lib/clientEnv'
+import { readFillDuration, startFillTimer } from '@/common/lib/fillTimer'
+
 startFillTimer('paper')
 
 setSiteTitle('调查问卷')
@@ -235,9 +239,21 @@ const {
   mutate,
   loading: submiting,
   onError,
-} = useMutation<{ submitPaperV2: boolean }>(gql`
-  mutation ($voteToken: String!, $answers: JSON!) {
-    submitPaperV2(voteToken: $voteToken, answers: $answers)
+} = useMutation<Pick<Mutation, 'submitPaperV2'>, schema.Mutation_SubmitPaperV2Args>(gql`
+  mutation SubmitPaperV2(
+    $voteToken: String!
+    $answers: JSON!
+    $deviceId: String
+    $clientEnv: String
+    $fillDurationMs: Int
+  ) {
+    submitPaperV2(
+      voteToken: $voteToken
+      answers: $answers
+      deviceId: $deviceId
+      clientEnv: $clientEnv
+      fillDurationMs: $fillDurationMs
+    )
   }
 `)
 
@@ -252,7 +268,13 @@ async function submitQuestionnire(): Promise<void> {
     return
   }
   // GraphQL 和网络错误由 onError 显示。
-  const result = await mutate({ voteToken: token, answers: submission.answers }).catch(() => undefined)
+  const result = await mutate({
+    voteToken: token,
+    answers: submission.answers,
+    deviceId: getDeviceId(),
+    clientEnv: getClientEnv(),
+    fillDurationMs: readFillDuration('paper'),
+  }).catch(() => undefined)
   if (!result || token !== voteToken.value) return
   if (result.data?.submitPaperV2 !== true) {
     popMessageText('提交失败，请稍后再试')
