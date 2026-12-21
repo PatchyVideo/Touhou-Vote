@@ -53,6 +53,7 @@ function toDate(firstAppearance: string | null): number {
 // ── enrich:后端字段 → Character / Music（无静态匹配）─────────────────────
 function enrichCharacter(item: VoteObjectItem): Character {
   const workNames = item.workIds.map(getWorkName).filter(Boolean)
+  const order = item.appearanceOrder
   return new Character(
     String(item.candidateId),
     item.name,
@@ -66,7 +67,8 @@ function enrichCharacter(item: VoteObjectItem): Character {
     false,
     toKinds(item.workTypes),
     workNames,
-    item.workIds
+    item.workIds,
+    order != null && Number.isInteger(order) && order >= 0 && order <= 2147483647 ? order : null
   )
 }
 

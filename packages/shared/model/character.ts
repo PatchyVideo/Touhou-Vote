@@ -12,6 +12,7 @@ export class Character {
   kind: ('old' | 'new' | 'book' | 'CD' | 'others' | '')[]
   work: string[]
   workIds: number[]
+  appearanceOrder: number | null
   constructor(
     id = '00000000',
     name = 'ERROR',
@@ -25,7 +26,8 @@ export class Character {
     honmei = false,
     kind: ('old' | 'new' | 'book' | 'CD' | 'others' | '')[] = ['others'],
     work = ['其他'],
-    workIds: number[] = []
+    workIds: number[] = [],
+    appearanceOrder: number | null = null
   ) {
     this.id = id
     this.name = name
@@ -40,5 +42,6 @@ export class Character {
     this.kind = kind
     this.work = work
     this.workIds = workIds
+    this.appearanceOrder = appearanceOrder
   }
 }

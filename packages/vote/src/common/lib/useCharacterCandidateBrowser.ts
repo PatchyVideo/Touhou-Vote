@@ -3,7 +3,7 @@ import type { Ref } from 'vue'
 import type { Character } from '@/vote-character/lib/character'
 import type { createCandidateWorkFilter } from './candidateWorkFilter'
 import { filterCharactersByMeta } from './characterSearch'
-import { candidateOrderOptions, sortCandidatesByOrder } from './candidateOrder'
+import { candidateOrderOptions, sortCharactersByOrder } from './candidateOrder'
 import { useCandidateSearch } from './useCandidateSearch'
 
 export function useCharacterCandidateBrowser(
@@ -21,7 +21,7 @@ export function useCharacterCandidateBrowser(
       filter.filterForKind.value.map((kind) => kind.value),
       filter.workSelected.value.name || undefined
     )
-    return sortCandidatesByOrder(
+    return sortCharactersByOrder(
       keyword.value.trim() ? list.filter((item) => search.matchedIds.value.has(item.id)) : [...list],
       order.value.value
     )
