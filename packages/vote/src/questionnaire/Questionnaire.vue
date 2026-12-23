@@ -73,14 +73,14 @@
           <button
             class="w-1/2 py-1 text-sm md:text-base"
             :class="{ buttonDisabled: questionNum === 0 }"
-            @click="!questionNum || changeQuestion('forward')"
+            @click="previousQuestion"
           >
             上一题
           </button>
           <button
             class="w-1/2 py-1 text-sm md:text-base"
             :class="{ buttonDisabled: questionNum + 1 === visibleGroups.length }"
-            @click="questionNum + 1 != visibleGroups.length && changeQuestion('back')"
+            @click="nextQuestion"
           >
             下一题
           </button>
@@ -98,7 +98,7 @@
     </template>
   </div>
 
-  <QuestionnaireChange v-model:open="open" :questionnaire-id="questionnaireIdParam" @change-question="changeQuestion" />
+  <QuestionnaireChange v-model:open="open" :questionnaire-id="questionnaireIdParam" @change-question="goToQuestion" />
 
   <button
     v-if="screenSizes['lg'] && screenSizes['<2xl']"
@@ -142,6 +142,7 @@ import {
   structureLoading,
   toggleOption,
 } from '@/questionnaire/lib/questionnaireStateV2'
+import { useQuestionnaireNavigation } from '@/questionnaire/lib/useQuestionnaireNavigation'
 import VoteCheckBox from '@/common/components/VoteCheckBox.vue'
 import QuestionnaireChange from '@/questionnaire/components/QuestionnaireChange.vue'
 import QuestionnairePrivacyNotice from '@/questionnaire/components/QuestionnairePrivacyNotice.vue'
@@ -176,14 +177,11 @@ const runtime = computed(() => getRuntime(questionnaireIdParam.value))
 const questionnaireName = computed<string>(() => runtime.value?.name ?? '')
 const visibleGroups = computed(() => runtime.value?.visibleGroups ?? [])
 
-const rawNumber = computed<number>(() =>
-  Number(route.query.number ? (Array.isArray(route.query.number) ? route.query.number[0] : route.query.number) : 0)
+const { questionNum, previousQuestion, goToQuestion } = useQuestionnaireNavigation(
+  router,
+  questionnaireIdParam,
+  computed(() => visibleGroups.value.length)
 )
-const questionNum = computed<number>(() => {
-  const len = visibleGroups.value.length
-  if (len === 0) return 0
-  return Math.min(Math.max(rawNumber.value, 0), len - 1)
-})
 const currentGroup = computed(() => visibleGroups.value[questionNum.value] ?? null)
 const currentQuestion = computed(() => currentGroup.value?.activeQuestion ?? null)
 const availableOptions = computed(() => currentQuestion.value?.options.filter((option) => option.available) ?? [])
@@ -216,16 +214,12 @@ function selectOption(id: number): void {
   if (!question || !group) return
   const wasSelected = question.options.find((option) => option.id === id)?.selected ?? false
   toggleOption(questionnaireIdParam.value, group.id, id)
-  if (question.type === 'Single' && !wasSelected && questionNum.value + 1 < visibleGroups.value.length) {
-    changeQuestion('back')
-  }
+  if (question.type === 'Single' && !wasSelected) nextQuestion()
 }
 
-function changeQuestion(direction: 'forward' | 'back' | 'no'): void {
-  if (direction === 'no') return
-  const query = JSON.parse(JSON.stringify(route.query))
-  query.number = direction === 'forward' ? questionNum.value - 1 : questionNum.value + 1
-  router.push({ path: route.path, query })
+function nextQuestion(): void {
+  const next = questionNum.value + 1
+  if (next < visibleGroups.value.length) goToQuestion(questionnaireIdParam.value, next)
 }
 
 const open = ref(false)
