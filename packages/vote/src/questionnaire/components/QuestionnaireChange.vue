@@ -52,13 +52,9 @@
 <script lang="ts" setup>
 import { onMounted, onUnmounted, ref, watch, watchEffect } from 'vue'
 import { useVModel } from '@vueuse/core'
-import { useRoute, useRouter } from 'vue-router'
 import { getRuntime, questionnaireKeyToNameV2 } from '@/questionnaire/lib/questionnaireStateV2'
 import { screenSizes } from '@/tailwindcss'
 import Mask from '@/common/components/Mask.vue'
-
-const route = useRoute()
-const router = useRouter()
 
 const props = defineProps({
   open: {
@@ -74,7 +70,7 @@ const props = defineProps({
 })
 const emit = defineEmits<{
   (event: 'update:open', value: boolean): void
-  (event: 'changeQuestion', direction: 'forward' | 'back' | 'no'): void
+  (event: 'changeQuestion', questionnaireId: number, index: number): void
 }>()
 
 const open = useVModel(props, 'open', emit)
@@ -130,13 +126,7 @@ onUnmounted(() => {
 })
 
 function changeQuestion(questionnaireId: number, index: number): void {
-  emit('changeQuestion', 'no')
-  const query = JSON.parse(JSON.stringify(route.query))
-  query.number = index
-  query.questionnaireId = questionnaireId
-  delete query.bigQuestionnaire
-  delete query.smallQuestionnaire
-  router.push({ path: route.path, query })
+  emit('changeQuestion', questionnaireId, index)
   close()
 }
 </script>
