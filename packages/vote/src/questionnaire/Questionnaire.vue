@@ -212,9 +212,7 @@ function selectOption(id: number): void {
   const question = currentQuestion.value
   const group = currentGroup.value
   if (!question || !group) return
-  const wasSelected = question.options.find((option) => option.id === id)?.selected ?? false
   toggleOption(questionnaireIdParam.value, group.id, id)
-  if (question.type === 'Single' && !wasSelected) nextQuestion()
 }
 
 function nextQuestion(): void {
