@@ -16,6 +16,8 @@ export interface VoteObjectItem {
   nameJp: string
   type: string
   firstAppearance: string | null
+  /** 角色专属，同作同日的出场序号；旧接口可能省略。 */
+  appearanceOrder?: number | null
   workIds: number[]
   workTypes: string[]
   /** 资源类字段（后端 0019） */
