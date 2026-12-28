@@ -334,7 +334,7 @@ const TabList = [
   {
     type: 'doujin',
     title: '作品提名',
-    icon: 'https://image.touhou.ai/i/2026/11/22/6b02f47e93eae.png',
+    icon: 'https://image.touhou.ai/i/2026/12/27/6b31273153d88.png',
     desc: '为自己喜爱的同人作品提名！',
     state: () => doujinSubmissionState.value,
     buttonDisabled: () => !IsQuestionnaireAllDone.value,
